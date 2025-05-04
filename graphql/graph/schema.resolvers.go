@@ -7,17 +7,38 @@ package graph
 import (
 	"context"
 	"fmt"
-	"graphql/graph/model"
+
+	"github.com/visakm/archetype_graphql/graph/model"
 )
 
-// CreateTodo is the resolver for the createTodo field.
-func (r *mutationResolver) CreateTodo(ctx context.Context, input model.NewTodo) (*model.Todo, error) {
-	panic(fmt.Errorf("not implemented: CreateTodo - createTodo"))
+// CreateArchetype is the resolver for the createArchetype field.
+func (r *mutationResolver) CreateArchetype(ctx context.Context, input model.CreateArchetypeInput) (*model.Archetype, error) {
+	panic(fmt.Errorf("not implemented: CreateArchetype - createArchetype"))
 }
 
-// Todos is the resolver for the todos field.
-func (r *queryResolver) Todos(ctx context.Context) ([]*model.Todo, error) {
-	panic(fmt.Errorf("not implemented: Todos - todos"))
+// UpdateArchetype is the resolver for the updateArchetype field.
+func (r *mutationResolver) UpdateArchetype(ctx context.Context, input model.UpdateArchetypeInput) (*model.Archetype, error) {
+	panic(fmt.Errorf("not implemented: UpdateArchetype - updateArchetype"))
+}
+
+// DeleteArchetype is the resolver for the deleteArchetype field.
+func (r *mutationResolver) DeleteArchetype(ctx context.Context, id string) (bool, error) {
+	panic(fmt.Errorf("not implemented: DeleteArchetype - deleteArchetype"))
+}
+
+// Archetype is the resolver for the archetype field.
+func (r *queryResolver) Archetype(ctx context.Context, id string) (*model.Archetype, error) {
+	panic(fmt.Errorf("not implemented: Archetype - archetype"))
+}
+
+// Archetypes is the resolver for the archetypes field.
+func (r *queryResolver) Archetypes(ctx context.Context) ([]*model.Archetype, error) {
+	panic(fmt.Errorf("not implemented: Archetypes - archetypes"))
+}
+
+// Quiz is the resolver for the quiz field.
+func (r *queryResolver) Quiz(ctx context.Context) (*model.Quiz, error) {
+	panic(fmt.Errorf("not implemented: Quiz - quiz"))
 }
 
 // Mutation returns MutationResolver implementation.

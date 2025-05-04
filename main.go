@@ -3,36 +3,28 @@ package main
 import (
 	"log"
 
+	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	mongodb "github.com/visakm/database"
+	database "github.com/visakm/archetype_database"
+	graphql "github.com/visakm/archetype_graphql"
 )
 
-// ... existing code ...
-
-// Define a basic type for demonstration
-	type Todo struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Completed   bool   `json:"completed"`
-}
-
-var todos []Todo
-
 func main() {
+
 	// Initialize Fiber app
 	app := fiber.New()
 
 	// Add CORS middleware
 	app.Use(cors.New())
 
-	mongodb.Connect()
+	go database.Connect()
+
+	srv,sndBox := graphql.Server()
 	// GraphQL endpoint
-	// app.Post("/graphql", func(c *fiber.Ctx) error {
-
-
-	// })
+	app.All("/graphql", adaptor.HTTPHandler(srv))
+	// Playground endpoint
+	app.All("/playground", adaptor.HTTPHandler(sndBox))
 
 	// Start server
 	log.Fatal(app.Listen(":3000"))

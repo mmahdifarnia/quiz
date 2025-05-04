@@ -2,25 +2,84 @@
 
 package model
 
-type Mutation struct {
+type Answer struct {
+	Text      string `json:"text"`
+	Archetype string `json:"archetype"`
 }
 
-type NewTodo struct {
-	Text   string `json:"text"`
-	UserID string `json:"userId"`
+type Archetype struct {
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Title       string  `json:"title"`
+	Function    string  `json:"function"`
+	Astrology   string  `json:"astrology"`
+	PsychicGift string  `json:"psychicGift"`
+	Shadow      string  `json:"shadow"`
+	Mantra      string  `json:"mantra"`
+	Description string  `json:"description"`
+	Position    int32   `json:"position"`
+	CreatedAt   string  `json:"createdAt"`
+	UpdatedAt   string  `json:"updatedAt"`
+	Files       []*File `json:"files"`
+}
+
+type ArchetypeResult struct {
+	Name        string `json:"name"`
+	Score       int32  `json:"score"`
+	Description string `json:"description"`
+}
+
+type CreateArchetypeInput struct {
+	Name        string `json:"name"`
+	Title       string `json:"title"`
+	Function    string `json:"function"`
+	Astrology   string `json:"astrology"`
+	PsychicGift string `json:"psychicGift"`
+	Shadow      string `json:"shadow"`
+	Mantra      string `json:"mantra"`
+	Description string `json:"description"`
+	Position    int32  `json:"position"`
+}
+
+type File struct {
+	ID        string `json:"id"`
+	Filename  string `json:"filename"`
+	Path      string `json:"path"`
+	MimeType  string `json:"mimeType"`
+	Size      int32  `json:"size"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
+}
+
+type Mutation struct {
 }
 
 type Query struct {
 }
 
-type Todo struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
-	Done bool   `json:"done"`
-	User *User  `json:"user"`
+type Question struct {
+	Question string    `json:"question"`
+	Answers  []*Answer `json:"answers"`
 }
 
-type User struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+type Quiz struct {
+	ID         string             `json:"id"`
+	UserID     *string            `json:"userId,omitempty"`
+	Questions  []*Question        `json:"questions"`
+	Archetypes []*ArchetypeResult `json:"archetypes"`
+	CreatedAt  string             `json:"createdAt"`
+	UpdatedAt  string             `json:"updatedAt"`
+}
+
+type UpdateArchetypeInput struct {
+	ID          string  `json:"id"`
+	Name        *string `json:"name,omitempty"`
+	Title       *string `json:"title,omitempty"`
+	Function    *string `json:"function,omitempty"`
+	Astrology   *string `json:"astrology,omitempty"`
+	PsychicGift *string `json:"psychicGift,omitempty"`
+	Shadow      *string `json:"shadow,omitempty"`
+	Mantra      *string `json:"mantra,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Position    *int32  `json:"position,omitempty"`
 }

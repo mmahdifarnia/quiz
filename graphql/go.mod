@@ -1,4 +1,4 @@
-module graphql
+module github.com/visakm/archetype_graphql
 
 go 1.24.2
 
@@ -6,6 +6,8 @@ require (
 	github.com/99designs/gqlgen v0.17.72
 	github.com/vektah/gqlparser/v2 v2.5.25
 )
+
+replace github.com/visakm/archetype_database => ../database
 
 require (
 	github.com/agnivade/levenshtein v1.2.1 // indirect

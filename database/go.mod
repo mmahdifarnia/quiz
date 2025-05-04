@@ -1,4 +1,4 @@
-module github.com/visakm/database
+module github.com/visakm/archetype_database
 
 go 1.24.2
 

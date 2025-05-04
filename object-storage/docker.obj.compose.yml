@@ -1,0 +1,38 @@
+version: "3.8"
+
+services:
+  minio:
+    image: minio/minio:${MINIO_VERSION}
+    container_name: minio
+    ports:
+      - "${MINIO_PORT}:${MINIO_PORT}"
+      - "${MINIO_DASHBOARD_PORT}:${MINIO_DASHBOARD_PORT}"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    command: server /data --console-address ":${MINIO_DASHBOARD_PORT}"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:${MINIO_PORT}/minio/health/live",
+        ]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    entrypoint: >
+      /bin/sh -c "
+        /usr/bin/docker-entrypoint.sh minio server /data --console-address ':9001' &
+        sleep 5 &&
+        curl -O https://dl.min.io/client/mc/release/linux-amd64/mc &&
+        chmod +x mc &&
+        mv mc /usr/local/bin/mc &&
+        wait
+      "
+
+volumes:
+  minio_data:

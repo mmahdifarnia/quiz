@@ -16,6 +16,7 @@ func LoadMongoDbConfig() (string, string) {
 
 	MongoDBURI := os.Getenv("MONGODB_URI")
 	MongoDBName := os.Getenv("MONGODB_NAME")
+	
 
 	// Validate required environment variables
 	if MongoDBURI == "" {

@@ -20,4 +20,5 @@ type Archetype struct {
 	Position      int                `bson:"position" json:"position"` // 1-7 in the cycle
 	CreatedAt     time.Time          `bson:"created_at" json:"createdAt"`
 	UpdatedAt     time.Time          `bson:"updated_at" json:"updatedAt"`
+	Files         []File             `bson:"files" json:"files"`
 }

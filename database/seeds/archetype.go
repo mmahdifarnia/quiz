@@ -4,8 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/visakm/database/config"
-	"github.com/visakm/database/models"
+	"github.com/visakm/archetype_database/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -113,9 +112,8 @@ func archetypes() []interface{}{
 
 func SeedArchetypes(db *mongo.Database) error {
 
-	_,MongoDBName := config.LoadMongoDbConfig()
 	
-	collection := db.Collection(MongoDBName)
+	collection := db.Collection("archetypes")
 	
 	archetypes := archetypes()
 
