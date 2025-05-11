@@ -1,0 +1,9 @@
+type File {
+  id: ID!
+  filename: String!
+  bucket: String!
+  # metadata: JSON
+  mimeType: String!
+  createdAt: Date!
+  updatedAt: Date!
+}

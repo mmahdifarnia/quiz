@@ -1,0 +1,12 @@
+scalar Date
+scalar UInt8
+
+type Query {
+  archetype(id: ID!): Archetype
+  archetypes: [ShortArchetype!]!
+  quiz: Quiz!
+}
+
+type Mutation {
+  takeQuiz(quizId: ID!, paramsId: ID!): TakeQuiz!
+}

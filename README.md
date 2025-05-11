@@ -1,221 +1,105 @@
-# Mirror-Map GraphQL API
+# Archetype Project
 
-A Go Fiber application with a GraphQL API service for managing archetypes, quizzes, and files, backed by MongoDB and MinIO (object storage).
+Welcome to the Archetype Project! This project is designed to explore and define personal identity through a unique framework of archetypes and modes. Using GraphQL for API interactions and MongoDB for data storage, this application provides tools for users to engage with quizzes, explore different aspects of their personality, and understand their relational and symbolic patterns.
+
+## Overview
+
+The Archetype Project allows users to:
+
+- Discover their personal archetypes through interactive quizzes.
+- Explore detailed descriptions of different modes (Primary, Supporting, Shadow) associated with each archetype.
+- Reflect on their identity and personal growth through symbolic tasks and astrological insights.
+
+## Getting Started
+
+### Prerequisites
+
+- Go (Golang) - for running the server and generating GraphQL code.
+- MongoDB - for storing archetype, mode, and quiz data.
+- Node.js (optional) - if integrating with frontend applications.
+
+### Installation
+
+1. **Clone the Repository**
+
+   ```bash
+   git clone https://github.com/visakm/archetype-service.git
+   cd archetype
+   ```
+
+2. **Set Up MongoDB**
+   Ensure MongoDB is installed and running on your system. You can configure the connection settings in the project as needed.
+
+3. **Install Dependencies**
+
+   ```bash
+   make tidy
+   ```
+
+4. **Generate GraphQL Code**
+   This project uses `gqlgen` to generate GraphQL server code from schema definitions.
+
+   ```bash
+   make gqlgen
+   ```
+
+5. **Seed the Database**
+   Run the seed scripts to populate MongoDB with initial archetype, mode, and quiz data.
+
+   ```bash
+   make seed
+   ```
+
+6. **Run the Server**
+   Start the GraphQL server to handle API requests.
+
+   ```bash
+   make run
+   ```
+
+   The server will typically run on `localhost:3000` unless configured otherwise. You can access the GraphQL playground at `http://localhost:3000/` to interact with the API.
 
 ## Project Structure
 
-```
-.
-├── main.go                  # Application entry point
-├── database/                # MongoDB connection, models, config, and seeds
-│   ├── connection.go        # MongoDB connection logic
-│   ├── config/              # Configuration loading (env)
-│   ├── models/              # MongoDB models (Archetype, Quiz, File)
-│   └── seeds/               # Seed scripts for initial data
-├── graphql/                 # GraphQL server, schema, and resolvers
-│   ├── server.go            # GraphQL server setup
-│   └── graph/               # Schema, resolvers, and models
-├── service/                 # Business logic/services
-├── object-storage/          # MinIO (object storage) integration
-│   └── minio.go             # MinIO client setup
-├── Dockerfile               # Dockerfile for the app
-└── README.md                # This file
-```
+- **graph/**: Contains GraphQL schema definitions, resolvers, and generated code.
+  - **models/**: Defines the data structures used in the application.
+  - **resolvers/**: Contains the logic for handling GraphQL queries and mutations.
+  - **schema/**: GraphQL schema files defining types, queries, and mutations.
+- **seeds/**: Scripts to populate the database with initial data for archetypes, modes, and quizzes.
 
-## Prerequisites
+## Key Features
 
-- Go 1.16 or higher
-- MongoDB instance running (locally or remote)
-- MinIO instance for object storage (optional, for file uploads)
+- **Archetypes**: Core identity patterns such as Mirror, Map, Collectivephile, and more. Each archetype represents a unique way of understanding and interacting with the world.
+- **Modes**: Different expressions of an archetype (Primary, Supporting, Shadow) that provide deeper insight into personal dynamics.
+- **Quizzes**: Interactive sets of questions and answers to help users identify their dominant archetypes.
+- **GraphQL API**: A powerful API to query archetype data, submit quiz responses, and retrieve personalized insights.
 
-## Installation
+## Usage
 
-1. Clone the repository
+### Exploring Archetypes and Modes
 
-```bash
-git clone https://github.com/yourusername/mirror-map.git
-cd mirror-map
-```
+Use the GraphQL API to query information about archetypes and their associated modes. Each mode includes a description, symbolic task, and sometimes astrological context to guide personal reflection.
 
-2. Install dependencies
+### Taking a Quiz
 
-```bash
-go mod download
-```
+Interact with the quiz endpoint to retrieve questions and submit answers. The system will analyze responses to suggest potential archetypes that resonate with the user's identity patterns.
 
-3. Configure MongoDB connection
+## Contributing
 
-- Create a `.env` file in the `database/` directory with the following variables:
-  ```env
-  MONGODB_URI=mongodb://localhost:27017
-  MONGODB_NAME=mirror_map
-  ```
-- The application loads this file automatically.
+Contributions are welcome! If you'd like to contribute to the Archetype Project, please follow these steps:
 
-4. (Optional) Configure MinIO for object storage
-
-- You can use the provided `object-storage/docker.obj.compose.yml` to run MinIO locally:
-  ```bash
-  cd object-storage
-  docker compose -f docker.obj.compose.yml up -d
-  ```
-- Set the following environment variables for MinIO in your deployment environment:
-  ```env
-  MINIO_ENDPOINT=localhost:9000
-  MINIO_ACCESS_KEY=minioadmin
-  MINIO_SECRET_KEY=minioadmin123
-  MINIO_USE_SSL=false
-  ```
-
-5. Run the application
-
-```bash
-go run main.go
-```
-
-The server will start at `http://localhost:3000`
-
-## GraphQL API Usage
-
-The GraphQL endpoint is available at `http://localhost:3000/graphql`
-A playground is available at `http://localhost:3000/playground`
-
-### Example Queries
-
-1. Get all archetypes:
-
-```graphql
-query {
-  archetypes {
-    id
-    name
-    title
-    function
-    astrology
-    psychicGift
-    shadow
-    mantra
-    description
-    position
-    createdAt
-    updatedAt
-    files {
-      id
-      filename
-      path
-      mimeType
-      size
-      createdAt
-      updatedAt
-    }
-  }
-}
-```
-
-2. Get a specific archetype:
-
-```graphql
-query {
-  archetype(id: "<archetype_id>") {
-    id
-    name
-    title
-    ...
-  }
-}
-```
-
-3. Get a quiz:
-
-```graphql
-query {
-  quiz {
-    id
-    userId
-    questions {
-      question
-      answers {
-        text
-        archetype
-      }
-    }
-    archetypes {
-      name
-      score
-      description
-    }
-    createdAt
-    updatedAt
-  }
-}
-```
-
-### Example Mutations
-
-1. Create a new archetype:
-
-```graphql
-mutation {
-  createArchetype(input: {
-    name: "Hero"
-    title: "The Hero"
-    function: "To prove worth through courageous acts"
-    astrology: "Aries"
-    psychicGift: "Courage"
-    shadow: "Arrogance"
-    mantra: "I will overcome"
-    description: "The Hero archetype..."
-    position: 1
-  }) {
-    id
-    name
-    ...
-  }
-}
-```
-
-2. Update an archetype:
-
-```graphql
-mutation {
-  updateArchetype(input: {
-    id: "<archetype_id>"
-    title: "Updated Title"
-    ...
-  }) {
-    id
-    name
-    ...
-  }
-}
-```
-
-3. Delete an archetype:
-
-```graphql
-mutation {
-  deleteArchetype(id: "<archetype_id>")
-}
-```
-
-## MongoDB Schema
-
-The application uses the following MongoDB schema for archetypes, quizzes, and files (see `database/models/`):
-
-- **Archetype**
-- **Quiz**
-- **File**
-
-## Object Storage (MinIO)
-
-- MinIO is used for file uploads and storage.
-- See `object-storage/minio.go` for client setup.
-- Use the provided Docker Compose file to run MinIO locally.
-
-## Health Check
-
-A health check endpoint is available at `http://localhost:3000/health`
+1. Fork the repository.
+2. Create a new branch for your feature or bug fix.
+3. Make your changes and commit them with descriptive messages.
+4. Push your changes to your fork.
+5. Submit a pull request to the main repository.
 
 ## License
 
-MIT
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Contact
+
+For questions or feedback, please reach out to the project maintainer at [m.m.davaeiha@gmail@example.com] or open an issue on GitHub.
+
+Thank you for exploring the Archetype Project! Dive into the world of self-discovery and symbolic understanding.

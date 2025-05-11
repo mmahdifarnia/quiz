@@ -6,8 +6,8 @@ import (
 	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	database "github.com/visakm/archetype_database"
-	graphql "github.com/visakm/archetype_graphql"
+	"github.com/visakm/archetype/graph/server"
+	"github.com/visakm/database"
 )
 
 func main() {
@@ -18,9 +18,9 @@ func main() {
 	// Add CORS middleware
 	app.Use(cors.New())
 
-	go database.Connect()
+	database.Connect()
 
-	srv,sndBox := graphql.Server()
+	srv, sndBox := server.Server()
 	// GraphQL endpoint
 	app.All("/graphql", adaptor.HTTPHandler(srv))
 	// Playground endpoint

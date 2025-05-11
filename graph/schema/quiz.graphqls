@@ -1,0 +1,46 @@
+type Answer {
+  text: String!
+  archetypeId: ID!
+}
+
+type Question {
+  question: String!
+  answers: [Answer!]!
+}
+
+type Quiz {
+  id: ID!
+  questions: [Question!]!
+  active: Boolean!
+  version: String!
+  createdAt: Date!
+  updatedAt: Date!
+}
+
+type Score {
+  archetypeId: ID!
+  score: Float!
+}
+
+type QuizParams {
+  id: ID!
+  countWeight: Float!
+  intensityWeight: Float!
+  exponent: Float!
+  jitter: Float!
+  noiseScale: Float!
+  active: Boolean!
+  createdAt: Date!
+  updatedAt: Date!
+}
+
+type TakeQuiz {
+  id: ID!
+  userId: String
+  quizId: ID!
+  paramsId: ID!
+  scores: [Score!]!
+  startedAt: Date!
+  completedAt: Date
+  result: Result
+}

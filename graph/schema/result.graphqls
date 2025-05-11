@@ -1,0 +1,6 @@
+type Result {
+  primaryMode: Mode!
+  supportingMode: Mode!
+  shadowMode: Mode!
+  pdf: File!
+}

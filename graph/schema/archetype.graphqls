@@ -1,0 +1,34 @@
+type ShortArchetype {
+  id: ID!
+  name: String!
+  mantra: String!
+  signs: [String!]!
+  planets: [String!]!
+  houses: [UInt8!]!
+  glyph: File!
+  language: String!
+}
+
+type Archetype {
+  id: ID!
+  name: String!
+  title: String!
+  function: String!
+  coreSymbol: String!
+  signs: [String!]!
+  planets: [String!]!
+  houses: [UInt8!]!
+  psychicGift: String!
+  shadow: [String!]!
+  mantra: String!
+  theme: String!
+  mainDescription: String!
+  innerQuestions: String!
+  guidingImage: String!
+  symbolicSuggestion: String!
+  position: UInt8!
+  glyph: File!
+  language: String!
+  createdAt: Date!
+  updatedAt: Date!
+}

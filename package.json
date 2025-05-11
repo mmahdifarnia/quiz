@@ -1,0 +1,24 @@
+{
+  "name": "mirror-map",
+  "version": "1.0.0",
+  "description": "A Go Fiber application with a GraphQL API service for managing archetypes, quizzes, and files, backed by MongoDB and MinIO (object storage).",
+  "scripts": {
+    "format": "prettier --write '**/*.{json,yml,yaml,md}'",
+    "format:check": "prettier --check '**/*.{json,yml,yaml,md}'"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/visakm/archetype-service.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/visakm/archetype-service/issues"
+  },
+  "homepage": "https://github.com/visakm/archetype-service#readme",
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "prettier-plugin-go-template": "^0.0.15"
+  }
+}

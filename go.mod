@@ -2,20 +2,20 @@ module github.com/visakm/archetype
 
 go 1.24.2
 
-replace github.com/visakm/archetype_database => ./database
+replace github.com/visakm/database => ./shared/database
 
-replace github.com/visakm/archetype_graphql => ./graphql
+replace github.com/visakm/objectstorage => ./shared/object-storage
 
 require (
+	github.com/99designs/gqlgen v0.17.73
 	github.com/gofiber/adaptor/v2 v2.2.1
 	github.com/gofiber/fiber/v2 v2.52.6
-	github.com/visakm/archetype_database v0.0.0-00010101000000-000000000000
-	github.com/visakm/archetype_graphql v0.0.0-00010101000000-000000000000
+	github.com/vektah/gqlparser/v2 v2.5.26
+	github.com/visakm/database v0.0.0
 	go.mongodb.org/mongo-driver v1.17.3
 )
 
 require (
-	github.com/99designs/gqlgen v0.17.72 // indirect
 	github.com/agnivade/levenshtein v1.2.1 // indirect
 	github.com/andybalholm/brotli v1.1.1 // indirect
 	github.com/cpuguy83/go-md2man/v2 v2.0.7 // indirect
@@ -36,17 +36,16 @@ require (
 	github.com/urfave/cli/v2 v2.27.6 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasthttp v1.61.0 // indirect
-	github.com/vektah/gqlparser/v2 v2.5.26 // indirect
 	github.com/xdg-go/pbkdf2 v1.0.0 // indirect
 	github.com/xdg-go/scram v1.1.2 // indirect
 	github.com/xdg-go/stringprep v1.0.4 // indirect
 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
-	golang.org/x/crypto v0.37.0 // indirect
+	golang.org/x/crypto v0.38.0 // indirect
 	golang.org/x/mod v0.24.0 // indirect
-	golang.org/x/sync v0.13.0 // indirect
-	golang.org/x/sys v0.32.0 // indirect
-	golang.org/x/text v0.24.0 // indirect
-	golang.org/x/tools v0.32.0 // indirect
+	golang.org/x/sync v0.14.0 // indirect
+	golang.org/x/sys v0.33.0 // indirect
+	golang.org/x/text v0.25.0 // indirect
+	golang.org/x/tools v0.33.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
