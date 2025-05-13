@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"math/rand"
 	"sort"
@@ -12,13 +11,15 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
+const quizCollection = "quizzes"
+
 type QuizService struct {
 	Coll *mongo.Collection
 }
 
 func NewQuizService(db *mongo.Database) *QuizService {
 	return &QuizService{
-		Coll: db.Collection("quizzes"),
+		Coll: db.Collection(quizCollection),
 	}
 }
 
@@ -26,7 +27,6 @@ func (s *QuizService) GetActiveQuiz(ctx context.Context) (*models.Quiz, error) {
 	quiz := &models.Quiz{}
 	err := s.Coll.FindOne(ctx, bson.M{"active": true}).Decode(quiz)
 
-	fmt.Println("quiz:", quiz)
 	if err != nil {
 		return nil, err
 	}

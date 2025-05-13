@@ -73,6 +73,13 @@ The Archetype Project allows users to:
 - **Modes**: Different expressions of an archetype (Primary, Supporting, Shadow) that provide deeper insight into personal dynamics.
 - **Quizzes**: Interactive sets of questions and answers to help users identify their dominant archetypes.
 - **GraphQL API**: A powerful API to query archetype data, submit quiz responses, and retrieve personalized insights.
+- **Models**: Data structures that define archetypes, quizzes, and other entities in the system. These models are used throughout the application to maintain consistency and type safety.
+- **Queries**: GraphQL queries that allow clients to retrieve specific data:
+  - `archetype(id: ID!)`: Fetch a specific archetype by its ID with complete details
+  - `archetypes`: Retrieve a list of all archetypes with basic information
+  - `quiz`: Get the currently active quiz for users to take
+- **Mutations**: GraphQL mutations for modifying data:
+  - `takeQuiz`: Submit quiz responses and receive personalized archetype results
 
 ## Usage
 
@@ -100,6 +107,6 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Contact
 
-For questions or feedback, please reach out to the project maintainer at [m.m.davaeiha@gmail@example.com] or open an issue on GitHub.
+For questions or feedback, please reach out to the project maintainer at [m.m.davaeiha@gmail.com] or open an issue on GitHub.
 
 Thank you for exploring the Archetype Project! Dive into the world of self-discovery and symbolic understanding.
