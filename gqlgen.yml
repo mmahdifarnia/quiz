@@ -187,3 +187,5 @@ models:
     model: github.com/visakm/archetype/graph/models.Score
   QuizParams:
     model: github.com/visakm/archetype/graph/models.QuizParams
+  ArchetypeName:
+    model: github.com/visakm/archetype/graph/models.ArchetypeName

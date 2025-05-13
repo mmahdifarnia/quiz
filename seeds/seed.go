@@ -6,10 +6,15 @@ import (
 	"log"
 	"sync"
 
+	"github.com/visakm/archetype/graph/models"
 	"github.com/visakm/database/config"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
+
+// ArchetypeNameToIDMap is a type that maps archetype names to their corresponding ObjectIDs
+type ArchetypeNameToIDMap map[models.ArchetypeName]primitive.ObjectID
 
 func Seed() {
 	// Load configuration
@@ -20,8 +25,8 @@ func Seed() {
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer client.Disconnect(context.Background())
 
+	defer client.Disconnect(context.Background())
 	db := client.Database(mongoDBName)
 
 	// Run seed functions
@@ -32,15 +37,14 @@ func Seed() {
 	var wg sync.WaitGroup
 	wg.Add(3)
 
+	archetypeNameToIDMap := make(chan ArchetypeNameToIDMap, 7)
+
 	// Seed archetypes in a goroutine
 	go func() {
 		defer wg.Done()
+		defer close(archetypeNameToIDMap)
 		fmt.Println("Seeding archetypes...")
-		_, err := seedArchetypes(db)
-		if err != nil {
-			errChan <- fmt.Errorf("failed to seed archetypes: %v", err)
-			return
-		}
+		seedArchetypes(db, archetypeNameToIDMap)
 		fmt.Println("Archetypes seeded successfully!")
 	}()
 
@@ -48,10 +52,7 @@ func Seed() {
 	go func() {
 		defer wg.Done()
 		fmt.Println("Seeding quiz...")
-		if err := seedQuiz(db); err != nil {
-			errChan <- fmt.Errorf("failed to seed quiz: %v", err)
-			return
-		}
+		seedQuiz(db)
 		fmt.Println("Quiz seeded successfully!")
 	}()
 
@@ -59,7 +60,7 @@ func Seed() {
 	go func() {
 		defer wg.Done()
 		fmt.Println("Seeding modes...")
-		if err := seedModes(db); err != nil {
+		if err := seedModes(db, archetypeNameToIDMap); err != nil {
 			errChan <- fmt.Errorf("failed to seed modes: %v", err)
 			return
 		}
@@ -70,6 +71,7 @@ func Seed() {
 	go func() {
 		wg.Wait()
 		close(errChan)
+
 	}()
 
 	// Check for any errors

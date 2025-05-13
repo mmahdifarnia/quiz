@@ -50,8 +50,8 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Answer struct {
-		ArchetypeID func(childComplexity int) int
-		Text        func(childComplexity int) int
+		ArchetypeName func(childComplexity int) int
+		Text          func(childComplexity int) int
 	}
 
 	Archetype struct {
@@ -59,7 +59,6 @@ type ComplexityRoot struct {
 		CreatedAt          func(childComplexity int) int
 		Function           func(childComplexity int) int
 		Glyph              func(childComplexity int) int
-		GuidingImage       func(childComplexity int) int
 		Houses             func(childComplexity int) int
 		ID                 func(childComplexity int) int
 		InnerQuestions     func(childComplexity int) int
@@ -142,8 +141,8 @@ type ComplexityRoot struct {
 	}
 
 	Score struct {
-		ArchetypeID func(childComplexity int) int
-		Score       func(childComplexity int) int
+		ArchetypeName func(childComplexity int) int
+		Score         func(childComplexity int) int
 	}
 
 	ShortArchetype struct {
@@ -197,12 +196,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	_ = ec
 	switch typeName + "." + field {
 
-	case "Answer.archetypeId":
-		if e.complexity.Answer.ArchetypeID == nil {
+	case "Answer.archetypeName":
+		if e.complexity.Answer.ArchetypeName == nil {
 			break
 		}
 
-		return e.complexity.Answer.ArchetypeID(childComplexity), true
+		return e.complexity.Answer.ArchetypeName(childComplexity), true
 
 	case "Answer.text":
 		if e.complexity.Answer.Text == nil {
@@ -238,13 +237,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Archetype.Glyph(childComplexity), true
-
-	case "Archetype.guidingImage":
-		if e.complexity.Archetype.GuidingImage == nil {
-			break
-		}
-
-		return e.complexity.Archetype.GuidingImage(childComplexity), true
 
 	case "Archetype.houses":
 		if e.complexity.Archetype.Houses == nil {
@@ -641,12 +633,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Result.SupportingMode(childComplexity), true
 
-	case "Score.archetypeId":
-		if e.complexity.Score.ArchetypeID == nil {
+	case "Score.archetypeName":
+		if e.complexity.Score.ArchetypeName == nil {
 			break
 		}
 
-		return e.complexity.Score.ArchetypeID(childComplexity), true
+		return e.complexity.Score.ArchetypeName(childComplexity), true
 
 	case "Score.score":
 		if e.complexity.Score.Score == nil {
@@ -873,7 +865,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 var sources = []*ast.Source{
 	{Name: "../schema/archetype.graphqls", Input: `type ShortArchetype {
   id: ID!
-  name: String!
+  name: ArchetypeName!
   mantra: String!
   signs: [String!]!
   planets: [String!]!
@@ -884,7 +876,7 @@ var sources = []*ast.Source{
 
 type Archetype {
   id: ID!
-  name: String!
+  name: ArchetypeName!
   title: String!
   function: String!
   coreSymbol: String!
@@ -897,13 +889,22 @@ type Archetype {
   theme: String!
   mainDescription: String!
   innerQuestions: String!
-  guidingImage: String!
   symbolicSuggestion: String!
   position: UInt8!
   glyph: File!
   language: String!
   createdAt: Date!
   updatedAt: Date!
+}
+
+enum ArchetypeName {
+  Mirror
+  Map
+  Collectivephile
+  LimitalSwimmer
+  SymbolicArchitect
+  EchoWeaver
+  SignalSplitter
 }
 `, BuiltIn: false},
 	{Name: "../schema/file.graphqls", Input: `type File {
@@ -935,7 +936,7 @@ type Mode {
 `, BuiltIn: false},
 	{Name: "../schema/quiz.graphqls", Input: `type Answer {
   text: String!
-  archetypeId: ID!
+  archetypeName: ArchetypeName!
 }
 
 type Question {
@@ -953,7 +954,7 @@ type Quiz {
 }
 
 type Score {
-  archetypeId: ID!
+  archetypeName: ArchetypeName!
   score: Float!
 }
 
@@ -1238,8 +1239,8 @@ func (ec *executionContext) fieldContext_Answer_text(_ context.Context, field gr
 	return fc, nil
 }
 
-func (ec *executionContext) _Answer_archetypeId(ctx context.Context, field graphql.CollectedField, obj *models.Answer) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Answer_archetypeId(ctx, field)
+func (ec *executionContext) _Answer_archetypeName(ctx context.Context, field graphql.CollectedField, obj *models.Answer) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Answer_archetypeName(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -1252,7 +1253,7 @@ func (ec *executionContext) _Answer_archetypeId(ctx context.Context, field graph
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.ArchetypeID, nil
+		return obj.ArchetypeName, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -1264,19 +1265,19 @@ func (ec *executionContext) _Answer_archetypeId(ctx context.Context, field graph
 		}
 		return graphql.Null
 	}
-	res := resTmp.(primitive.ObjectID)
+	res := resTmp.(models.ArchetypeName)
 	fc.Result = res
-	return ec.marshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, field.Selections, res)
+	return ec.marshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Answer_archetypeId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Answer_archetypeName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Answer",
 		Field:      field,
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type ID does not have child fields")
+			return nil, errors.New("field of type ArchetypeName does not have child fields")
 		},
 	}
 	return fc, nil
@@ -1352,9 +1353,9 @@ func (ec *executionContext) _Archetype_name(ctx context.Context, field graphql.C
 		}
 		return graphql.Null
 	}
-	res := resTmp.(string)
+	res := resTmp.(models.ArchetypeName)
 	fc.Result = res
-	return ec.marshalNString2string(ctx, field.Selections, res)
+	return ec.marshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Archetype_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -1364,7 +1365,7 @@ func (ec *executionContext) fieldContext_Archetype_name(_ context.Context, field
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
+			return nil, errors.New("field of type ArchetypeName does not have child fields")
 		},
 	}
 	return fc, nil
@@ -1886,50 +1887,6 @@ func (ec *executionContext) _Archetype_innerQuestions(ctx context.Context, field
 }
 
 func (ec *executionContext) fieldContext_Archetype_innerQuestions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Archetype",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Archetype_guidingImage(ctx context.Context, field graphql.CollectedField, obj *models.Archetype) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Archetype_guidingImage(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.GuidingImage, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(string)
-	fc.Result = res
-	return ec.marshalNString2string(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_Archetype_guidingImage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Archetype",
 		Field:      field,
@@ -2988,8 +2945,6 @@ func (ec *executionContext) fieldContext_Query_archetype(ctx context.Context, fi
 				return ec.fieldContext_Archetype_mainDescription(ctx, field)
 			case "innerQuestions":
 				return ec.fieldContext_Archetype_innerQuestions(ctx, field)
-			case "guidingImage":
-				return ec.fieldContext_Archetype_guidingImage(ctx, field)
 			case "symbolicSuggestion":
 				return ec.fieldContext_Archetype_symbolicSuggestion(ctx, field)
 			case "position":
@@ -3356,8 +3311,8 @@ func (ec *executionContext) fieldContext_Question_answers(_ context.Context, fie
 			switch field.Name {
 			case "text":
 				return ec.fieldContext_Answer_text(ctx, field)
-			case "archetypeId":
-				return ec.fieldContext_Answer_archetypeId(ctx, field)
+			case "archetypeName":
+				return ec.fieldContext_Answer_archetypeName(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Answer", field.Name)
 		},
@@ -4275,8 +4230,8 @@ func (ec *executionContext) fieldContext_Result_pdf(_ context.Context, field gra
 	return fc, nil
 }
 
-func (ec *executionContext) _Score_archetypeId(ctx context.Context, field graphql.CollectedField, obj *models.Score) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Score_archetypeId(ctx, field)
+func (ec *executionContext) _Score_archetypeName(ctx context.Context, field graphql.CollectedField, obj *models.Score) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Score_archetypeName(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -4289,7 +4244,7 @@ func (ec *executionContext) _Score_archetypeId(ctx context.Context, field graphq
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.ArchetypeID, nil
+		return obj.ArchetypeName, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -4301,19 +4256,19 @@ func (ec *executionContext) _Score_archetypeId(ctx context.Context, field graphq
 		}
 		return graphql.Null
 	}
-	res := resTmp.(primitive.ObjectID)
+	res := resTmp.(models.ArchetypeName)
 	fc.Result = res
-	return ec.marshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, field.Selections, res)
+	return ec.marshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Score_archetypeId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Score_archetypeName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Score",
 		Field:      field,
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type ID does not have child fields")
+			return nil, errors.New("field of type ArchetypeName does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4433,9 +4388,9 @@ func (ec *executionContext) _ShortArchetype_name(ctx context.Context, field grap
 		}
 		return graphql.Null
 	}
-	res := resTmp.(string)
+	res := resTmp.(models.ArchetypeName)
 	fc.Result = res
-	return ec.marshalNString2string(ctx, field.Selections, res)
+	return ec.marshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ShortArchetype_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -4445,7 +4400,7 @@ func (ec *executionContext) fieldContext_ShortArchetype_name(_ context.Context, 
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
+			return nil, errors.New("field of type ArchetypeName does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4941,8 +4896,8 @@ func (ec *executionContext) fieldContext_TakeQuiz_scores(_ context.Context, fiel
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "archetypeId":
-				return ec.fieldContext_Score_archetypeId(ctx, field)
+			case "archetypeName":
+				return ec.fieldContext_Score_archetypeName(ctx, field)
 			case "score":
 				return ec.fieldContext_Score_score(ctx, field)
 			}
@@ -7063,8 +7018,8 @@ func (ec *executionContext) _Answer(ctx context.Context, sel ast.SelectionSet, o
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "archetypeId":
-			out.Values[i] = ec._Answer_archetypeId(ctx, field, obj)
+		case "archetypeName":
+			out.Values[i] = ec._Answer_archetypeName(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7169,11 +7124,6 @@ func (ec *executionContext) _Archetype(ctx context.Context, sel ast.SelectionSet
 			}
 		case "innerQuestions":
 			out.Values[i] = ec._Archetype_innerQuestions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "guidingImage":
-			out.Values[i] = ec._Archetype_guidingImage(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7779,8 +7729,8 @@ func (ec *executionContext) _Score(ctx context.Context, sel ast.SelectionSet, ob
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Score")
-		case "archetypeId":
-			out.Values[i] = ec._Score_archetypeId(ctx, field, obj)
+		case "archetypeName":
+			out.Values[i] = ec._Score_archetypeName(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8338,6 +8288,23 @@ func (ec *executionContext) marshalNAnswer2ᚖgithubᚗcomᚋvisakmᚋarchetype�
 		return graphql.Null
 	}
 	return ec._Answer(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx context.Context, v any) (models.ArchetypeName, error) {
+	tmp, err := graphql.UnmarshalString(v)
+	res := models.ArchetypeName(tmp)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx context.Context, sel ast.SelectionSet, v models.ArchetypeName) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalString(string(v))
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return res
 }
 
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v any) (bool, error) {

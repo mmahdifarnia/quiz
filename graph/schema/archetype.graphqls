@@ -1,6 +1,6 @@
 type ShortArchetype {
   id: ID!
-  name: String!
+  name: ArchetypeName!
   mantra: String!
   signs: [String!]!
   planets: [String!]!
@@ -11,7 +11,7 @@ type ShortArchetype {
 
 type Archetype {
   id: ID!
-  name: String!
+  name: ArchetypeName!
   title: String!
   function: String!
   coreSymbol: String!
@@ -24,11 +24,20 @@ type Archetype {
   theme: String!
   mainDescription: String!
   innerQuestions: String!
-  guidingImage: String!
   symbolicSuggestion: String!
   position: UInt8!
   glyph: File!
   language: String!
   createdAt: Date!
   updatedAt: Date!
+}
+
+enum ArchetypeName {
+  Mirror
+  Map
+  Collectivephile
+  LimitalSwimmer
+  SymbolicArchitect
+  EchoWeaver
+  SignalSplitter
 }

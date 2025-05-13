@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "A Go Fiber application with a GraphQL API service for managing archetypes, quizzes, and files, backed by MongoDB and MinIO (object storage).",
   "scripts": {
-    "format": "prettier --write '**/*.{json,yml,yaml,md}'",
-    "format:check": "prettier --check '**/*.{json,yml,yaml,md}'"
+    "format": "prettier --write '**/*.{json,yml,yaml,md,graphql,go}'",
+    "format:check": "prettier --check '**/*.{json,yml,yaml,md,graphql,go}'"
   },
   "repository": {
     "type": "git",

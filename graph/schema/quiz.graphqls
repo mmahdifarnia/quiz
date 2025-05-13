@@ -1,6 +1,6 @@
 type Answer {
   text: String!
-  archetypeId: ID!
+  archetypeName: ArchetypeName!
 }
 
 type Question {
@@ -18,7 +18,7 @@ type Quiz {
 }
 
 type Score {
-  archetypeId: ID!
+  archetypeName: ArchetypeName!
   score: Float!
 }
 

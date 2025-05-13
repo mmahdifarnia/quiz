@@ -2,24 +2,16 @@ package seeds
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"time"
 
+	"github.com/visakm/archetype/graph/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
-
-	"github.com/visakm/archetype/graph/models"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-var (
-	MIRROR_ID             = primitive.ObjectID{0x65, 0xf4, 0x32, 0x10, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89}
-	MAP_ID                = primitive.ObjectID{0x65, 0xf4, 0x32, 0x11, 0xab, 0xcd, 0xef, 0x02, 0x23, 0x45, 0x67, 0x8a}
-	COLLECTIVEPHILE_ID    = primitive.ObjectID{0x65, 0xf4, 0x32, 0x12, 0xab, 0xcd, 0xef, 0x03, 0x23, 0x45, 0x67, 0x8b}
-	LIMITIAL_SWIMMER_ID   = primitive.ObjectID{0x65, 0xf4, 0x32, 0x13, 0xab, 0xcd, 0xef, 0x04, 0x23, 0x45, 0x67, 0x8c}
-	SYMBOLIC_ARCHITECT_ID = primitive.ObjectID{0x65, 0xf4, 0x32, 0x14, 0xab, 0xcd, 0xef, 0x05, 0x23, 0x45, 0x67, 0x8d}
-	ECHO_WEAVER_ID        = primitive.ObjectID{0x65, 0xf4, 0x32, 0x15, 0xab, 0xcd, 0xef, 0x06, 0x23, 0x45, 0x67, 0x8e}
-	SIGNAL_SPLITTER_ID    = primitive.ObjectID{0x65, 0xf4, 0x32, 0x16, 0xab, 0xcd, 0xef, 0x07, 0x23, 0x45, 0x67, 0x8f}
-)
+// ArchetypeType represents different types of archetypes.
 
 // Archetypes returns a slice of the 7 archetypal roles
 func archetypes() []interface{} {
@@ -28,8 +20,7 @@ func archetypes() []interface{} {
 	return []interface{}{
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       MIRROR_ID,
-				Name:     "The Mirror",
+				Name:     models.Mirror,
 				Signs:    []string{"Libra", "Pisces"},
 				Planets:  []string{"Venus", "Neptune", "Pluto"},
 				Houses:   []uint8{7},
@@ -48,7 +39,6 @@ mirrors: one-on-one conversations, attunement moments, emotionally charged dynam
 is not dependency—this is your archetypal technology. Your selfhood forms in tandem with
 resonance.`,
 			InnerQuestions:     "Who sees me? Who gets me? Where do I disappear when no one is looking?",
-			GuidingImage:       "Two souls reflecting in still water",
 			SymbolicSuggestion: "Write a dialogue between you and your reflection. Let the mirror speak back.",
 			Position:           1,
 			CreatedAt:          now,
@@ -56,8 +46,7 @@ resonance.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       MAP_ID,
-				Name:     "The Map",
+				Name:     models.Map,
 				Signs:    []string{"Virgo", "Sagittarius"},
 				Planets:  []string{"Mercury", "Jupiter", "Uranus"},
 				Houses:   []uint8{3, 6, 9},
@@ -75,7 +64,6 @@ emotional one. This isn't about cold intellect—this is your sacred system for 
 emotional overload. You zoom out, draw connections, detect emotional blueprints. You find
 the myth inside the mess.`,
 			InnerQuestions:     "What does this moment connect to? What's the hidden meaning? How do I turn this chaos into clarity?",
-			GuidingImage:       "A constellated web of thoughts circling a core wound",
 			SymbolicSuggestion: "Create a timeline of a recurring emotional loop. Label each turning point like a chapter in a myth.",
 			Position:           2,
 			CreatedAt:          now,
@@ -83,8 +71,7 @@ the myth inside the mess.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       COLLECTIVEPHILE_ID,
-				Name:     "The Collectivephile",
+				Name:     models.Collectivephile,
 				Signs:    []string{"Aquarius", "Gemini"},
 				Planets:  []string{"Saturn", "Uranus", "Mercury"},
 				Houses:   []uint8{3, 11},
@@ -101,7 +88,6 @@ the myth inside the mess.`,
 you're syncing through memes, signals, comments, networks, and chosen kin. You need a
 relational web to see your shape.`,
 			InnerQuestions:     "Where do I resonate? Who is sending the signal I can echo?",
-			GuidingImage:       "A signal bouncing across many mirrors before coming home",
 			SymbolicSuggestion: "Screenshot 5 digital messages that made you feel seen. Create a collage altar.",
 			Position:           3,
 			CreatedAt:          now,
@@ -109,8 +95,7 @@ relational web to see your shape.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       LIMITIAL_SWIMMER_ID,
-				Name:     "The Liminal Swimmer",
+				Name:     models.LimitialSwimmer,
 				Signs:    []string{"Pisces", "Scorpion"},
 				Planets:  []string{"Pluto", "Neptune", "Moon"},
 				Houses:   []uint8{8, 12},
@@ -127,7 +112,6 @@ relational web to see your shape.`,
 shape. This isn't failure. It's mythic. You are in a dissolution phase—one self is dying, and
 the new one isn't here yet. This archetype doesn't build—it melts.`,
 			InnerQuestions:     "Just float. The next form will come. Stop trying to crystallize mid-transformation.",
-			GuidingImage:       "A cocoon underwater, breathing slowly",
 			SymbolicSuggestion: "Build a sensory-safe ritual for your nothingness. Let it be sacred.",
 			Position:           4,
 			CreatedAt:          now,
@@ -135,8 +119,7 @@ the new one isn't here yet. This archetype doesn't build—it melts.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       SYMBOLIC_ARCHITECT_ID,
-				Name:     "The Symbolic Architect",
+				Name:     models.SymbolicArchitect,
 				Signs:    []string{"Capricorn", "Leo", "Aries", "Sagittarius"},
 				Planets:  []string{"Sun", "Saturn", "Moon", "Chiron"},
 				Houses:   []uint8{1, 5, 9},
@@ -153,7 +136,6 @@ the new one isn't here yet. This archetype doesn't build—it melts.`,
 using the language of ritual, creative expression, and chosen symbolic anchors. This isn't a
 mask—it's sacred authorship.`,
 			InnerQuestions:     "Name me. Build me. Anchor me in meaning.",
-			GuidingImage:       "A temple built from discarded names",
 			SymbolicSuggestion: "Write a bio for a future version of yourself who has already become who you're growing into.",
 			Position:           5,
 			CreatedAt:          now,
@@ -161,8 +143,7 @@ mask—it's sacred authorship.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       ECHO_WEAVER_ID,
-				Name:     "The Echo Weaver",
+				Name:     models.EchoWeaver,
 				Signs:    []string{"Cancer", "Pisces"},
 				Planets:  []string{"Moon", "Chiron"},
 				Houses:   []uint8{4, 5, 12},
@@ -179,7 +160,6 @@ mask—it's sacred authorship.`,
 current feelings may be overlapping with older wounds, family patterns, or ancestral grief.
 This is not regression. It is soul weaving.`,
 			InnerQuestions:     "What am I really feeling? And where did this begin?",
-			GuidingImage:       "A loom threading present feeling with ancient story",
 			SymbolicSuggestion: "Write a letter from a younger self to your current self. Read it aloud.",
 			Position:           6,
 			CreatedAt:          now,
@@ -187,8 +167,7 @@ This is not regression. It is soul weaving.`,
 		},
 		models.Archetype{
 			ShortArchetype: models.ShortArchetype{
-				ID:       SIGNAL_SPLITTER_ID,
-				Name:     "The Signal Splitter",
+				Name:     models.SignalSplitter,
 				Signs:    []string{"Gemini", "Aries", "Aquarius"},
 				Planets:  []string{"Mercury", "Pluto", "Uranus"},
 				Houses:   []uint8{1, 3},
@@ -206,7 +185,6 @@ breaking your own patterns. This isn't impulsivity—it's a spiritual refusal to
 longer feels true. The identity you were handed is cracking. You are letting something break
 open.`,
 			InnerQuestions:     "Let me be unmade. Let me burn what binds.",
-			GuidingImage:       "A lightning bolt through a stained-glass mask",
 			SymbolicSuggestion: "Destroy something symbolic—a name tag, an old outfit, a journal entry. Let it be an offering.",
 			Position:           7,
 			CreatedAt:          now,
@@ -215,17 +193,29 @@ open.`,
 	}
 }
 
-func seedArchetypes(db *mongo.Database) ([]interface{}, error) {
+func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNameToIDMap) {
 	collection := db.Collection("archetypes")
 
 	archetypes := archetypes()
 
-	data, err := collection.InsertMany(context.TODO(), archetypes)
+	options := options.InsertMany().SetOrdered(true)
+	data, err := collection.InsertMany(context.TODO(), archetypes, options)
 	if err != nil {
-		return nil, err
+		log.Fatal(err)
 	}
 
-	fmt.Println(data.InsertedIDs)
+	archetypeMap := make(ArchetypeNameToIDMap)
 
-	return data.InsertedIDs, nil
+	for i, arch := range archetypes {
+		if i < len(data.InsertedIDs) {
+			if objID, ok := data.InsertedIDs[i].(primitive.ObjectID); ok {
+				if archetype, ok := arch.(models.Archetype); ok {
+					archetypeMap[archetype.Name] = objID
+				}
+			}
+		}
+	}
+
+	archetypeNameToIDMap <- archetypeMap
+
 }

@@ -15,22 +15,21 @@ const archetypeCollection = "archetypes"
 // ArchetypeService provides methods to interact with the archetype collection.
 type ArchetypeService struct {
 	Coll *mongo.Collection
-	Ctx  context.Context
 }
 
 // NewArchetypeService creates a new ArchetypeService with the given MongoDB collection.
-func NewArchetypeService(db *mongo.Database, ctx context.Context) *ArchetypeService {
+func NewArchetypeService(db *mongo.Database) *ArchetypeService {
 	return &ArchetypeService{
 		Coll: db.Collection(archetypeCollection),
-		Ctx:  ctx,
 	}
 }
 
 // GetArchetypeByID finds an archetype by its ID.
-func (s *ArchetypeService) GetArchetypeByID(id primitive.ObjectID) (*models.Archetype, error) {
+func (s *ArchetypeService) GetArchetypeByID(ctx context.Context, id primitive.ObjectID) (*models.Archetype, error) {
 	var archetype models.Archetype
-	filter := bson.M{"id": id}
-	err := s.Coll.FindOne(s.Ctx, filter).Decode(&archetype)
+	filter := bson.M{"_id": id}
+	err := s.Coll.FindOne(ctx, filter).Decode(&archetype)
+
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
 			return nil, nil
@@ -41,7 +40,7 @@ func (s *ArchetypeService) GetArchetypeByID(id primitive.ObjectID) (*models.Arch
 }
 
 // ListArchetypes returns all archetypes.
-func (s *ArchetypeService) ListArchetypes() ([]*models.ShortArchetype, error) {
+func (s *ArchetypeService) ListArchetypes(ctx context.Context) ([]*models.ShortArchetype, error) {
 	project := bson.M{
 		"id":       1,
 		"name":     1,
@@ -53,15 +52,15 @@ func (s *ArchetypeService) ListArchetypes() ([]*models.ShortArchetype, error) {
 		"language": 1,
 	}
 
-	cursor, err := s.Coll.Find(s.Ctx, bson.M{}, options.Find().SetProjection(project))
+	cursor, err := s.Coll.Find(ctx, bson.M{}, options.Find().SetProjection(project))
 	if err != nil {
 		return nil, err
 	}
 
-	defer cursor.Close(s.Ctx)
+	defer cursor.Close(ctx)
 
 	var archetypes []*models.ShortArchetype
-	for cursor.Next(s.Ctx) {
+	for cursor.Next(ctx) {
 		var archetype models.ShortArchetype
 		if err := cursor.Decode(&archetype); err != nil {
 			return nil, err

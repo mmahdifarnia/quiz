@@ -17,17 +17,14 @@ import (
 )
 
 func injectServices() *resolvers.Resolver {
-	ctx, _ := database.GenerateContext()
 	database := database.GetMirrorMapDB()
 
 	return &resolvers.Resolver{
 		ArchetypeService: services.NewArchetypeService(
 			database,
-			ctx,
 		),
 		QuizService: services.NewQuizService(
 			database,
-			ctx,
 		),
 	}
 }

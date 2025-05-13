@@ -8,8 +8,8 @@ import (
 
 // Answer represents a single answer option in a quiz question
 type Answer struct {
-	Text        string             `bson:"text" json:"text"`
-	ArchetypeID primitive.ObjectID `bson:"archetype_id" json:"archetypeId"`
+	Text          string        `bson:"text" json:"text"`
+	ArchetypeName ArchetypeName `bson:"archetype_name" json:"archetypeName"`
 }
 
 // Question represents a single quiz question with multiple answers
@@ -53,6 +53,6 @@ type TakeQuiz struct {
 }
 
 type Score struct {
-	ArchetypeID primitive.ObjectID `bson:"archetype_id" json:"archetypeId"`
-	Score       float64            `bson:"score" json:"score"`
+	ArchetypeName ArchetypeName `bson:"archetype_name" json:"archetypeName"`
+	Score         float64       `bson:"score" json:"score"`
 }

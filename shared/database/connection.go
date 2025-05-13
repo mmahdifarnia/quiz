@@ -63,7 +63,3 @@ func Disconnect() {
 func GetMirrorMapDB() *mongo.Database {
 	return Client.Database(MongoDBName)
 }
-
-func GenerateContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), 30*time.Second)
-}
