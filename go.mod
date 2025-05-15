@@ -13,6 +13,7 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.26
 	github.com/visakm/database v0.0.0
 	go.mongodb.org/mongo-driver v1.17.3
+	golang.org/x/exp v0.0.0-20250506013437-ce4c2cf36ca6
 )
 
 require (

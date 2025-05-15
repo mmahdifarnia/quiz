@@ -18,6 +18,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/visakm/archetype/graph/models"
 	"github.com/visakm/archetype/graph/scalar"
+	"github.com/visakm/archetype/types"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -43,6 +44,7 @@ type Config struct {
 type ResolverRoot interface {
 	Mutation() MutationResolver
 	Query() QueryResolver
+	Result() ResultResolver
 }
 
 type DirectiveRoot struct {
@@ -51,6 +53,7 @@ type DirectiveRoot struct {
 type ComplexityRoot struct {
 	Answer struct {
 		ArchetypeName func(childComplexity int) int
+		Number        func(childComplexity int) int
 		Text          func(childComplexity int) int
 	}
 
@@ -58,7 +61,6 @@ type ComplexityRoot struct {
 		CoreSymbol         func(childComplexity int) int
 		CreatedAt          func(childComplexity int) int
 		Function           func(childComplexity int) int
-		Glyph              func(childComplexity int) int
 		Houses             func(childComplexity int) int
 		ID                 func(childComplexity int) int
 		InnerQuestions     func(childComplexity int) int
@@ -98,7 +100,9 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		TakeQuiz func(childComplexity int, quizID primitive.ObjectID, paramsID primitive.ObjectID) int
+		CheckQuestion func(childComplexity int, input models.CheckQuestionInput) int
+		FinishQuiz    func(childComplexity int, input models.FinishQuizInput) int
+		StartQuiz     func(childComplexity int, input models.StartQuizInput) int
 	}
 
 	Query struct {
@@ -108,8 +112,10 @@ type ComplexityRoot struct {
 	}
 
 	Question struct {
-		Answers  func(childComplexity int) int
-		Question func(childComplexity int) int
+		Answers func(childComplexity int) int
+		Number  func(childComplexity int) int
+		Text    func(childComplexity int) int
+		Title   func(childComplexity int) int
 	}
 
 	Quiz struct {
@@ -127,6 +133,7 @@ type ComplexityRoot struct {
 		CreatedAt       func(childComplexity int) int
 		Exponent        func(childComplexity int) int
 		ID              func(childComplexity int) int
+		IntensityMax    func(childComplexity int) int
 		IntensityWeight func(childComplexity int) int
 		Jitter          func(childComplexity int) int
 		NoiseScale      func(childComplexity int) int
@@ -136,6 +143,7 @@ type ComplexityRoot struct {
 	Result struct {
 		PDF            func(childComplexity int) int
 		PrimaryMode    func(childComplexity int) int
+		Scores         func(childComplexity int) int
 		ShadowMode     func(childComplexity int) int
 		SupportingMode func(childComplexity int) int
 	}
@@ -146,7 +154,6 @@ type ComplexityRoot struct {
 	}
 
 	ShortArchetype struct {
-		Glyph    func(childComplexity int) int
 		Houses   func(childComplexity int) int
 		ID       func(childComplexity int) int
 		Language func(childComplexity int) int
@@ -159,22 +166,27 @@ type ComplexityRoot struct {
 	TakeQuiz struct {
 		CompletedAt func(childComplexity int) int
 		ID          func(childComplexity int) int
+		Options     func(childComplexity int) int
 		ParamsID    func(childComplexity int) int
 		QuizID      func(childComplexity int) int
 		Result      func(childComplexity int) int
-		Scores      func(childComplexity int) int
 		StartedAt   func(childComplexity int) int
 		UserID      func(childComplexity int) int
 	}
 }
 
 type MutationResolver interface {
-	TakeQuiz(ctx context.Context, quizID primitive.ObjectID, paramsID primitive.ObjectID) (*models.TakeQuiz, error)
+	CheckQuestion(ctx context.Context, input models.CheckQuestionInput) (*models.TakeQuiz, error)
+	StartQuiz(ctx context.Context, input models.StartQuizInput) (*models.TakeQuiz, error)
+	FinishQuiz(ctx context.Context, input models.FinishQuizInput) (*models.TakeQuiz, error)
 }
 type QueryResolver interface {
 	Archetype(ctx context.Context, id primitive.ObjectID) (*models.Archetype, error)
 	Archetypes(ctx context.Context) ([]*models.ShortArchetype, error)
 	Quiz(ctx context.Context) (*models.Quiz, error)
+}
+type ResultResolver interface {
+	Scores(ctx context.Context, obj *models.Result) ([]*models.Score, error)
 }
 
 type executableSchema struct {
@@ -203,6 +215,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Answer.ArchetypeName(childComplexity), true
 
+	case "Answer.number":
+		if e.complexity.Answer.Number == nil {
+			break
+		}
+
+		return e.complexity.Answer.Number(childComplexity), true
+
 	case "Answer.text":
 		if e.complexity.Answer.Text == nil {
 			break
@@ -230,13 +249,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Archetype.Function(childComplexity), true
-
-	case "Archetype.glyph":
-		if e.complexity.Archetype.Glyph == nil {
-			break
-		}
-
-		return e.complexity.Archetype.Glyph(childComplexity), true
 
 	case "Archetype.houses":
 		if e.complexity.Archetype.Houses == nil {
@@ -448,38 +460,62 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Mode.UpdatedAt(childComplexity), true
 
-	case "Mutation.takeQuiz":
-		if e.complexity.Mutation.TakeQuiz == nil {
+	case "Mutation.CheckQuestion":
+		if e.complexity.Mutation.CheckQuestion == nil {
 			break
 		}
 
-		args, err := ec.field_Mutation_takeQuiz_args(ctx, rawArgs)
+		args, err := ec.field_Mutation_CheckQuestion_args(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
 
-		return e.complexity.Mutation.TakeQuiz(childComplexity, args["quizId"].(primitive.ObjectID), args["paramsId"].(primitive.ObjectID)), true
+		return e.complexity.Mutation.CheckQuestion(childComplexity, args["input"].(models.CheckQuestionInput)), true
 
-	case "Query.archetype":
+	case "Mutation.FinishQuiz":
+		if e.complexity.Mutation.FinishQuiz == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_FinishQuiz_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.FinishQuiz(childComplexity, args["input"].(models.FinishQuizInput)), true
+
+	case "Mutation.StartQuiz":
+		if e.complexity.Mutation.StartQuiz == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_StartQuiz_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.StartQuiz(childComplexity, args["input"].(models.StartQuizInput)), true
+
+	case "Query.Archetype":
 		if e.complexity.Query.Archetype == nil {
 			break
 		}
 
-		args, err := ec.field_Query_archetype_args(ctx, rawArgs)
+		args, err := ec.field_Query_Archetype_args(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
 
 		return e.complexity.Query.Archetype(childComplexity, args["id"].(primitive.ObjectID)), true
 
-	case "Query.archetypes":
+	case "Query.Archetypes":
 		if e.complexity.Query.Archetypes == nil {
 			break
 		}
 
 		return e.complexity.Query.Archetypes(childComplexity), true
 
-	case "Query.quiz":
+	case "Query.Quiz":
 		if e.complexity.Query.Quiz == nil {
 			break
 		}
@@ -493,12 +529,26 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Question.Answers(childComplexity), true
 
-	case "Question.question":
-		if e.complexity.Question.Question == nil {
+	case "Question.number":
+		if e.complexity.Question.Number == nil {
 			break
 		}
 
-		return e.complexity.Question.Question(childComplexity), true
+		return e.complexity.Question.Number(childComplexity), true
+
+	case "Question.text":
+		if e.complexity.Question.Text == nil {
+			break
+		}
+
+		return e.complexity.Question.Text(childComplexity), true
+
+	case "Question.title":
+		if e.complexity.Question.Title == nil {
+			break
+		}
+
+		return e.complexity.Question.Title(childComplexity), true
 
 	case "Quiz.active":
 		if e.complexity.Quiz.Active == nil {
@@ -577,6 +627,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.QuizParams.ID(childComplexity), true
 
+	case "QuizParams.intensityMax":
+		if e.complexity.QuizParams.IntensityMax == nil {
+			break
+		}
+
+		return e.complexity.QuizParams.IntensityMax(childComplexity), true
+
 	case "QuizParams.intensityWeight":
 		if e.complexity.QuizParams.IntensityWeight == nil {
 			break
@@ -619,6 +676,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Result.PrimaryMode(childComplexity), true
 
+	case "Result.scores":
+		if e.complexity.Result.Scores == nil {
+			break
+		}
+
+		return e.complexity.Result.Scores(childComplexity), true
+
 	case "Result.shadowMode":
 		if e.complexity.Result.ShadowMode == nil {
 			break
@@ -646,13 +710,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Score.Score(childComplexity), true
-
-	case "ShortArchetype.glyph":
-		if e.complexity.ShortArchetype.Glyph == nil {
-			break
-		}
-
-		return e.complexity.ShortArchetype.Glyph(childComplexity), true
 
 	case "ShortArchetype.houses":
 		if e.complexity.ShortArchetype.Houses == nil {
@@ -717,6 +774,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.TakeQuiz.ID(childComplexity), true
 
+	case "TakeQuiz.options":
+		if e.complexity.TakeQuiz.Options == nil {
+			break
+		}
+
+		return e.complexity.TakeQuiz.Options(childComplexity), true
+
 	case "TakeQuiz.paramsId":
 		if e.complexity.TakeQuiz.ParamsID == nil {
 			break
@@ -737,13 +801,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.TakeQuiz.Result(childComplexity), true
-
-	case "TakeQuiz.scores":
-		if e.complexity.TakeQuiz.Scores == nil {
-			break
-		}
-
-		return e.complexity.TakeQuiz.Scores(childComplexity), true
 
 	case "TakeQuiz.startedAt":
 		if e.complexity.TakeQuiz.StartedAt == nil {
@@ -766,7 +823,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := executionContext{opCtx, e, 0, 0, make(chan graphql.DeferredResult)}
-	inputUnmarshalMap := graphql.BuildUnmarshalerMap()
+	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
+		ec.unmarshalInputAnswerInput,
+		ec.unmarshalInputCheckQuestionInput,
+		ec.unmarshalInputFinishQuizInput,
+		ec.unmarshalInputStartQuizInput,
+	)
 	first := true
 
 	switch opCtx.Operation.Operation {
@@ -863,14 +925,23 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 }
 
 var sources = []*ast.Source{
-	{Name: "../schema/archetype.graphqls", Input: `type ShortArchetype {
+	{Name: "../schema/archetype.graphqls", Input: `enum ArchetypeName {
+  Mirror
+  Map
+  Collectivephile
+  LimitalSwimmer
+  SymbolicArchitect
+  EchoWeaver
+  SignalSplitter
+}
+
+type ShortArchetype {
   id: ID!
   name: ArchetypeName!
   mantra: String!
   signs: [String!]!
   planets: [String!]!
-  houses: [UInt8!]!
-  glyph: File!
+  houses: [Uint8!]!
   language: String!
 }
 
@@ -882,7 +953,7 @@ type Archetype {
   coreSymbol: String!
   signs: [String!]!
   planets: [String!]!
-  houses: [UInt8!]!
+  houses: [Uint8!]!
   psychicGift: String!
   shadow: [String!]!
   mantra: String!
@@ -890,21 +961,10 @@ type Archetype {
   mainDescription: String!
   innerQuestions: String!
   symbolicSuggestion: String!
-  position: UInt8!
-  glyph: File!
+  position: Uint8!
   language: String!
   createdAt: Date!
   updatedAt: Date!
-}
-
-enum ArchetypeName {
-  Mirror
-  Map
-  Collectivephile
-  LimitalSwimmer
-  SymbolicArchitect
-  EchoWeaver
-  SignalSplitter
 }
 `, BuiltIn: false},
 	{Name: "../schema/file.graphqls", Input: `type File {
@@ -935,12 +995,15 @@ type Mode {
 }
 `, BuiltIn: false},
 	{Name: "../schema/quiz.graphqls", Input: `type Answer {
+  number: Uint8!
   text: String!
   archetypeName: ArchetypeName!
 }
 
 type Question {
-  question: String!
+  number: Uint8!
+  title: String!
+  text: String!
   answers: [Answer!]!
 }
 
@@ -953,13 +1016,9 @@ type Quiz {
   updatedAt: Date!
 }
 
-type Score {
-  archetypeName: ArchetypeName!
-  score: Float!
-}
-
 type QuizParams {
   id: ID!
+  intensityMax: Uint8!
   countWeight: Float!
   intensityWeight: Float!
   exponent: Float!
@@ -972,16 +1031,42 @@ type QuizParams {
 
 type TakeQuiz {
   id: ID!
-  userId: String
+  userId: ID
+  options: Uint8Hash
   quizId: ID!
   paramsId: ID!
-  scores: [Score!]!
   startedAt: Date!
   completedAt: Date
   result: Result
 }
+
+input CheckQuestionInput {
+  questionNo: Uint8!
+  answers: [AnswerInput!]!
+  takeQuizId: ID!
+}
+
+input AnswerInput {
+  answerNo: Uint8!
+  intensity: Uint8!
+}
+
+input StartQuizInput {
+  quizId: ID!
+  userId: ID!
+}
+
+input FinishQuizInput {
+  takeQuizId: ID!
+}
 `, BuiltIn: false},
-	{Name: "../schema/result.graphqls", Input: `type Result {
+	{Name: "../schema/result.graphqls", Input: `type Score {
+  archetypeName: ArchetypeName!
+  score: Float!
+}
+
+type Result {
+  scores: [Score!]!
   primaryMode: Mode!
   supportingMode: Mode!
   shadowMode: Mode!
@@ -989,16 +1074,19 @@ type TakeQuiz {
 }
 `, BuiltIn: false},
 	{Name: "../schema/root.graphqls", Input: `scalar Date
-scalar UInt8
+scalar Uint8
+scalar Uint8Hash
 
 type Query {
-  archetype(id: ID!): Archetype
-  archetypes: [ShortArchetype!]!
-  quiz: Quiz!
+  Archetype(id: ID!): Archetype
+  Archetypes: [ShortArchetype!]!
+  Quiz: Quiz!
 }
 
 type Mutation {
-  takeQuiz(quizId: ID!, paramsId: ID!): TakeQuiz!
+  CheckQuestion(input: CheckQuestionInput!): TakeQuiz!
+  StartQuiz(input: StartQuizInput!): TakeQuiz!
+  FinishQuiz(input: FinishQuizInput!): TakeQuiz!
 }
 `, BuiltIn: false},
 }
@@ -1008,40 +1096,91 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // region    ***************************** args.gotpl *****************************
 
-func (ec *executionContext) field_Mutation_takeQuiz_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+func (ec *executionContext) field_Mutation_CheckQuestion_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := ec.field_Mutation_takeQuiz_argsQuizID(ctx, rawArgs)
+	arg0, err := ec.field_Mutation_CheckQuestion_argsInput(ctx, rawArgs)
 	if err != nil {
 		return nil, err
 	}
-	args["quizId"] = arg0
-	arg1, err := ec.field_Mutation_takeQuiz_argsParamsID(ctx, rawArgs)
-	if err != nil {
-		return nil, err
-	}
-	args["paramsId"] = arg1
+	args["input"] = arg0
 	return args, nil
 }
-func (ec *executionContext) field_Mutation_takeQuiz_argsQuizID(
+func (ec *executionContext) field_Mutation_CheckQuestion_argsInput(
 	ctx context.Context,
 	rawArgs map[string]any,
-) (primitive.ObjectID, error) {
-	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("quizId"))
-	if tmp, ok := rawArgs["quizId"]; ok {
-		return ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, tmp)
+) (models.CheckQuestionInput, error) {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
+	if tmp, ok := rawArgs["input"]; ok {
+		return ec.unmarshalNCheckQuestionInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐCheckQuestionInput(ctx, tmp)
 	}
 
-	var zeroVal primitive.ObjectID
+	var zeroVal models.CheckQuestionInput
 	return zeroVal, nil
 }
 
-func (ec *executionContext) field_Mutation_takeQuiz_argsParamsID(
+func (ec *executionContext) field_Mutation_FinishQuiz_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_Mutation_FinishQuiz_argsInput(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_Mutation_FinishQuiz_argsInput(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (models.FinishQuizInput, error) {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
+	if tmp, ok := rawArgs["input"]; ok {
+		return ec.unmarshalNFinishQuizInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐFinishQuizInput(ctx, tmp)
+	}
+
+	var zeroVal models.FinishQuizInput
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_Mutation_StartQuiz_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_Mutation_StartQuiz_argsInput(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_Mutation_StartQuiz_argsInput(
+	ctx context.Context,
+	rawArgs map[string]any,
+) (models.StartQuizInput, error) {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
+	if tmp, ok := rawArgs["input"]; ok {
+		return ec.unmarshalNStartQuizInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐStartQuizInput(ctx, tmp)
+	}
+
+	var zeroVal models.StartQuizInput
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_Query_Archetype_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := ec.field_Query_Archetype_argsID(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_Query_Archetype_argsID(
 	ctx context.Context,
 	rawArgs map[string]any,
 ) (primitive.ObjectID, error) {
-	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("paramsId"))
-	if tmp, ok := rawArgs["paramsId"]; ok {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+	if tmp, ok := rawArgs["id"]; ok {
 		return ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, tmp)
 	}
 
@@ -1069,29 +1208,6 @@ func (ec *executionContext) field_Query___type_argsName(
 	}
 
 	var zeroVal string
-	return zeroVal, nil
-}
-
-func (ec *executionContext) field_Query_archetype_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := ec.field_Query_archetype_argsID(ctx, rawArgs)
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg0
-	return args, nil
-}
-func (ec *executionContext) field_Query_archetype_argsID(
-	ctx context.Context,
-	rawArgs map[string]any,
-) (primitive.ObjectID, error) {
-	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-	if tmp, ok := rawArgs["id"]; ok {
-		return ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, tmp)
-	}
-
-	var zeroVal primitive.ObjectID
 	return zeroVal, nil
 }
 
@@ -1194,6 +1310,50 @@ func (ec *executionContext) field___Type_fields_argsIncludeDeprecated(
 // endregion ************************** directives.gotpl **************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _Answer_number(ctx context.Context, field graphql.CollectedField, obj *models.Answer) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Answer_number(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Number, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(uint8)
+	fc.Result = res
+	return ec.marshalNUint82uint8(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Answer_number(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Answer",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Uint8 does not have child fields")
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _Answer_text(ctx context.Context, field graphql.CollectedField, obj *models.Answer) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Answer_text(ctx, field)
@@ -1619,7 +1779,7 @@ func (ec *executionContext) _Archetype_houses(ctx context.Context, field graphql
 	}
 	res := resTmp.([]uint8)
 	fc.Result = res
-	return ec.marshalNUInt82ᚕuint8ᚄ(ctx, field.Selections, res)
+	return ec.marshalNUint82ᚕuint8ᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Archetype_houses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -1629,7 +1789,7 @@ func (ec *executionContext) fieldContext_Archetype_houses(_ context.Context, fie
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type UInt8 does not have child fields")
+			return nil, errors.New("field of type Uint8 does not have child fields")
 		},
 	}
 	return fc, nil
@@ -1971,7 +2131,7 @@ func (ec *executionContext) _Archetype_position(ctx context.Context, field graph
 	}
 	res := resTmp.(uint8)
 	fc.Result = res
-	return ec.marshalNUInt82uint8(ctx, field.Selections, res)
+	return ec.marshalNUint82uint8(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Archetype_position(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -1981,65 +2141,7 @@ func (ec *executionContext) fieldContext_Archetype_position(_ context.Context, f
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type UInt8 does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Archetype_glyph(ctx context.Context, field graphql.CollectedField, obj *models.Archetype) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Archetype_glyph(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Glyph, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(models.File)
-	fc.Result = res
-	return ec.marshalNFile2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐFile(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_Archetype_glyph(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Archetype",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "id":
-				return ec.fieldContext_File_id(ctx, field)
-			case "filename":
-				return ec.fieldContext_File_filename(ctx, field)
-			case "bucket":
-				return ec.fieldContext_File_bucket(ctx, field)
-			case "mimeType":
-				return ec.fieldContext_File_mimeType(ctx, field)
-			case "createdAt":
-				return ec.fieldContext_File_createdAt(ctx, field)
-			case "updatedAt":
-				return ec.fieldContext_File_updatedAt(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type File", field.Name)
+			return nil, errors.New("field of type Uint8 does not have child fields")
 		},
 	}
 	return fc, nil
@@ -2536,8 +2638,6 @@ func (ec *executionContext) fieldContext_Mode_archetype(_ context.Context, field
 				return ec.fieldContext_ShortArchetype_planets(ctx, field)
 			case "houses":
 				return ec.fieldContext_ShortArchetype_houses(ctx, field)
-			case "glyph":
-				return ec.fieldContext_ShortArchetype_glyph(ctx, field)
 			case "language":
 				return ec.fieldContext_ShortArchetype_language(ctx, field)
 			}
@@ -2808,8 +2908,8 @@ func (ec *executionContext) fieldContext_Mode_updatedAt(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _Mutation_takeQuiz(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Mutation_takeQuiz(ctx, field)
+func (ec *executionContext) _Mutation_CheckQuestion(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Mutation_CheckQuestion(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -2822,7 +2922,7 @@ func (ec *executionContext) _Mutation_takeQuiz(ctx context.Context, field graphq
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return ec.resolvers.Mutation().TakeQuiz(rctx, fc.Args["quizId"].(primitive.ObjectID), fc.Args["paramsId"].(primitive.ObjectID))
+		return ec.resolvers.Mutation().CheckQuestion(rctx, fc.Args["input"].(models.CheckQuestionInput))
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2839,7 +2939,7 @@ func (ec *executionContext) _Mutation_takeQuiz(ctx context.Context, field graphq
 	return ec.marshalNTakeQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐTakeQuiz(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Mutation_takeQuiz(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Mutation_CheckQuestion(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Mutation",
 		Field:      field,
@@ -2851,12 +2951,12 @@ func (ec *executionContext) fieldContext_Mutation_takeQuiz(ctx context.Context, 
 				return ec.fieldContext_TakeQuiz_id(ctx, field)
 			case "userId":
 				return ec.fieldContext_TakeQuiz_userId(ctx, field)
+			case "options":
+				return ec.fieldContext_TakeQuiz_options(ctx, field)
 			case "quizId":
 				return ec.fieldContext_TakeQuiz_quizId(ctx, field)
 			case "paramsId":
 				return ec.fieldContext_TakeQuiz_paramsId(ctx, field)
-			case "scores":
-				return ec.fieldContext_TakeQuiz_scores(ctx, field)
 			case "startedAt":
 				return ec.fieldContext_TakeQuiz_startedAt(ctx, field)
 			case "completedAt":
@@ -2874,15 +2974,161 @@ func (ec *executionContext) fieldContext_Mutation_takeQuiz(ctx context.Context, 
 		}
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Mutation_takeQuiz_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+	if fc.Args, err = ec.field_Mutation_CheckQuestion_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_archetype(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Query_archetype(ctx, field)
+func (ec *executionContext) _Mutation_StartQuiz(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Mutation_StartQuiz(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Mutation().StartQuiz(rctx, fc.Args["input"].(models.StartQuizInput))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*models.TakeQuiz)
+	fc.Result = res
+	return ec.marshalNTakeQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐTakeQuiz(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Mutation_StartQuiz(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_TakeQuiz_id(ctx, field)
+			case "userId":
+				return ec.fieldContext_TakeQuiz_userId(ctx, field)
+			case "options":
+				return ec.fieldContext_TakeQuiz_options(ctx, field)
+			case "quizId":
+				return ec.fieldContext_TakeQuiz_quizId(ctx, field)
+			case "paramsId":
+				return ec.fieldContext_TakeQuiz_paramsId(ctx, field)
+			case "startedAt":
+				return ec.fieldContext_TakeQuiz_startedAt(ctx, field)
+			case "completedAt":
+				return ec.fieldContext_TakeQuiz_completedAt(ctx, field)
+			case "result":
+				return ec.fieldContext_TakeQuiz_result(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TakeQuiz", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_StartQuiz_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_FinishQuiz(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Mutation_FinishQuiz(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Mutation().FinishQuiz(rctx, fc.Args["input"].(models.FinishQuizInput))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(*models.TakeQuiz)
+	fc.Result = res
+	return ec.marshalNTakeQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐTakeQuiz(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Mutation_FinishQuiz(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_TakeQuiz_id(ctx, field)
+			case "userId":
+				return ec.fieldContext_TakeQuiz_userId(ctx, field)
+			case "options":
+				return ec.fieldContext_TakeQuiz_options(ctx, field)
+			case "quizId":
+				return ec.fieldContext_TakeQuiz_quizId(ctx, field)
+			case "paramsId":
+				return ec.fieldContext_TakeQuiz_paramsId(ctx, field)
+			case "startedAt":
+				return ec.fieldContext_TakeQuiz_startedAt(ctx, field)
+			case "completedAt":
+				return ec.fieldContext_TakeQuiz_completedAt(ctx, field)
+			case "result":
+				return ec.fieldContext_TakeQuiz_result(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TakeQuiz", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_FinishQuiz_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_Archetype(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_Archetype(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -2909,7 +3155,7 @@ func (ec *executionContext) _Query_archetype(ctx context.Context, field graphql.
 	return ec.marshalOArchetype2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetype(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Query_archetype(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_Archetype(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
@@ -2949,8 +3195,6 @@ func (ec *executionContext) fieldContext_Query_archetype(ctx context.Context, fi
 				return ec.fieldContext_Archetype_symbolicSuggestion(ctx, field)
 			case "position":
 				return ec.fieldContext_Archetype_position(ctx, field)
-			case "glyph":
-				return ec.fieldContext_Archetype_glyph(ctx, field)
 			case "language":
 				return ec.fieldContext_Archetype_language(ctx, field)
 			case "createdAt":
@@ -2968,15 +3212,15 @@ func (ec *executionContext) fieldContext_Query_archetype(ctx context.Context, fi
 		}
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Query_archetype_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+	if fc.Args, err = ec.field_Query_Archetype_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_archetypes(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Query_archetypes(ctx, field)
+func (ec *executionContext) _Query_Archetypes(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_Archetypes(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -3006,7 +3250,7 @@ func (ec *executionContext) _Query_archetypes(ctx context.Context, field graphql
 	return ec.marshalNShortArchetype2ᚕᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetypeᚄ(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Query_archetypes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_Archetypes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
@@ -3026,8 +3270,6 @@ func (ec *executionContext) fieldContext_Query_archetypes(_ context.Context, fie
 				return ec.fieldContext_ShortArchetype_planets(ctx, field)
 			case "houses":
 				return ec.fieldContext_ShortArchetype_houses(ctx, field)
-			case "glyph":
-				return ec.fieldContext_ShortArchetype_glyph(ctx, field)
 			case "language":
 				return ec.fieldContext_ShortArchetype_language(ctx, field)
 			}
@@ -3037,8 +3279,8 @@ func (ec *executionContext) fieldContext_Query_archetypes(_ context.Context, fie
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_quiz(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Query_quiz(ctx, field)
+func (ec *executionContext) _Query_Quiz(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_Quiz(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -3068,7 +3310,7 @@ func (ec *executionContext) _Query_quiz(ctx context.Context, field graphql.Colle
 	return ec.marshalNQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐQuiz(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Query_quiz(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_Quiz(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
@@ -3226,8 +3468,8 @@ func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _Question_question(ctx context.Context, field graphql.CollectedField, obj *models.Question) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Question_question(ctx, field)
+func (ec *executionContext) _Question_number(ctx context.Context, field graphql.CollectedField, obj *models.Question) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Question_number(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -3240,7 +3482,51 @@ func (ec *executionContext) _Question_question(ctx context.Context, field graphq
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Question, nil
+		return obj.Number, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(uint8)
+	fc.Result = res
+	return ec.marshalNUint82uint8(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Question_number(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Question",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Uint8 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Question_title(ctx context.Context, field graphql.CollectedField, obj *models.Question) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Question_title(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Title, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -3257,7 +3543,51 @@ func (ec *executionContext) _Question_question(ctx context.Context, field graphq
 	return ec.marshalNString2string(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_Question_question(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Question_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Question",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Question_text(ctx context.Context, field graphql.CollectedField, obj *models.Question) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Question_text(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Text, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Question_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Question",
 		Field:      field,
@@ -3309,6 +3639,8 @@ func (ec *executionContext) fieldContext_Question_answers(_ context.Context, fie
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
+			case "number":
+				return ec.fieldContext_Answer_number(ctx, field)
 			case "text":
 				return ec.fieldContext_Answer_text(ctx, field)
 			case "archetypeName":
@@ -3403,8 +3735,12 @@ func (ec *executionContext) fieldContext_Quiz_questions(_ context.Context, field
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "question":
-				return ec.fieldContext_Question_question(ctx, field)
+			case "number":
+				return ec.fieldContext_Question_number(ctx, field)
+			case "title":
+				return ec.fieldContext_Question_title(ctx, field)
+			case "text":
+				return ec.fieldContext_Question_text(ctx, field)
 			case "answers":
 				return ec.fieldContext_Question_answers(ctx, field)
 			}
@@ -3629,6 +3965,50 @@ func (ec *executionContext) fieldContext_QuizParams_id(_ context.Context, field 
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizParams_intensityMax(ctx context.Context, field graphql.CollectedField, obj *models.QuizParams) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_QuizParams_intensityMax(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.IntensityMax, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(uint8)
+	fc.Result = res
+	return ec.marshalNUint82uint8(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_QuizParams_intensityMax(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizParams",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Uint8 does not have child fields")
 		},
 	}
 	return fc, nil
@@ -3981,6 +4361,56 @@ func (ec *executionContext) fieldContext_QuizParams_updatedAt(_ context.Context,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Date does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Result_scores(ctx context.Context, field graphql.CollectedField, obj *models.Result) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Result_scores(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Result().Scores(rctx, obj)
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*models.Score)
+	fc.Result = res
+	return ec.marshalNScore2ᚕᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Result_scores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Result",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "archetypeName":
+				return ec.fieldContext_Score_archetypeName(ctx, field)
+			case "score":
+				return ec.fieldContext_Score_score(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Score", field.Name)
 		},
 	}
 	return fc, nil
@@ -4566,7 +4996,7 @@ func (ec *executionContext) _ShortArchetype_houses(ctx context.Context, field gr
 	}
 	res := resTmp.([]uint8)
 	fc.Result = res
-	return ec.marshalNUInt82ᚕuint8ᚄ(ctx, field.Selections, res)
+	return ec.marshalNUint82ᚕuint8ᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ShortArchetype_houses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -4576,65 +5006,7 @@ func (ec *executionContext) fieldContext_ShortArchetype_houses(_ context.Context
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type UInt8 does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _ShortArchetype_glyph(ctx context.Context, field graphql.CollectedField, obj *models.ShortArchetype) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_ShortArchetype_glyph(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Glyph, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(models.File)
-	fc.Result = res
-	return ec.marshalNFile2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐFile(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_ShortArchetype_glyph(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "ShortArchetype",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "id":
-				return ec.fieldContext_File_id(ctx, field)
-			case "filename":
-				return ec.fieldContext_File_filename(ctx, field)
-			case "bucket":
-				return ec.fieldContext_File_bucket(ctx, field)
-			case "mimeType":
-				return ec.fieldContext_File_mimeType(ctx, field)
-			case "createdAt":
-				return ec.fieldContext_File_createdAt(ctx, field)
-			case "updatedAt":
-				return ec.fieldContext_File_updatedAt(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type File", field.Name)
+			return nil, errors.New("field of type Uint8 does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4751,9 +5123,9 @@ func (ec *executionContext) _TakeQuiz_userId(ctx context.Context, field graphql.
 	if resTmp == nil {
 		return graphql.Null
 	}
-	res := resTmp.(string)
+	res := resTmp.(primitive.ObjectID)
 	fc.Result = res
-	return ec.marshalOString2string(ctx, field.Selections, res)
+	return ec.marshalOID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_TakeQuiz_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -4763,7 +5135,48 @@ func (ec *executionContext) fieldContext_TakeQuiz_userId(_ context.Context, fiel
 		IsMethod:   false,
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TakeQuiz_options(ctx context.Context, field graphql.CollectedField, obj *models.TakeQuiz) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_TakeQuiz_options(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Options, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(types.Uint8Hash)
+	fc.Result = res
+	return ec.marshalOUint8Hash2githubᚗcomᚋvisakmᚋarchetypeᚋtypesᚐUint8Hash(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_TakeQuiz_options(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TakeQuiz",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Uint8Hash does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4852,56 +5265,6 @@ func (ec *executionContext) fieldContext_TakeQuiz_paramsId(_ context.Context, fi
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type ID does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _TakeQuiz_scores(ctx context.Context, field graphql.CollectedField, obj *models.TakeQuiz) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_TakeQuiz_scores(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Scores, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.([]models.Score)
-	fc.Result = res
-	return ec.marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_TakeQuiz_scores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "TakeQuiz",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "archetypeName":
-				return ec.fieldContext_Score_archetypeName(ctx, field)
-			case "score":
-				return ec.fieldContext_Score_score(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type Score", field.Name)
 		},
 	}
 	return fc, nil
@@ -5028,6 +5391,8 @@ func (ec *executionContext) fieldContext_TakeQuiz_result(_ context.Context, fiel
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
+			case "scores":
+				return ec.fieldContext_Result_scores(ctx, field)
 			case "primaryMode":
 				return ec.fieldContext_Result_primaryMode(ctx, field)
 			case "supportingMode":
@@ -6994,6 +7359,142 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputAnswerInput(ctx context.Context, obj any) (models.AnswerInput, error) {
+	var it models.AnswerInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"answerNo", "intensity"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "answerNo":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("answerNo"))
+			data, err := ec.unmarshalNUint82uint8(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AnswerNo = data
+		case "intensity":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("intensity"))
+			data, err := ec.unmarshalNUint82uint8(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Intensity = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputCheckQuestionInput(ctx context.Context, obj any) (models.CheckQuestionInput, error) {
+	var it models.CheckQuestionInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"questionNo", "answers", "takeQuizId"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "questionNo":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("questionNo"))
+			data, err := ec.unmarshalNUint82uint8(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.QuestionNo = data
+		case "answers":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("answers"))
+			data, err := ec.unmarshalNAnswerInput2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐAnswerInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Answers = data
+		case "takeQuizId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("takeQuizId"))
+			data, err := ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TakeQuizID = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputFinishQuizInput(ctx context.Context, obj any) (models.FinishQuizInput, error) {
+	var it models.FinishQuizInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"takeQuizId"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "takeQuizId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("takeQuizId"))
+			data, err := ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TakeQuizID = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputStartQuizInput(ctx context.Context, obj any) (models.StartQuizInput, error) {
+	var it models.StartQuizInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"quizId", "userId"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "quizId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quizId"))
+			data, err := ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.QuizID = data
+		case "userId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userId"))
+			data, err := ec.unmarshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserID = data
+		}
+	}
+
+	return it, nil
+}
+
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -7013,6 +7514,11 @@ func (ec *executionContext) _Answer(ctx context.Context, sel ast.SelectionSet, o
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Answer")
+		case "number":
+			out.Values[i] = ec._Answer_number(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "text":
 			out.Values[i] = ec._Answer_text(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7134,11 +7640,6 @@ func (ec *executionContext) _Archetype(ctx context.Context, sel ast.SelectionSet
 			}
 		case "position":
 			out.Values[i] = ec._Archetype_position(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "glyph":
-			out.Values[i] = ec._Archetype_glyph(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7334,9 +7835,23 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Mutation")
-		case "takeQuiz":
+		case "CheckQuestion":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._Mutation_takeQuiz(ctx, field)
+				return ec._Mutation_CheckQuestion(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "StartQuiz":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_StartQuiz(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "FinishQuiz":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_FinishQuiz(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -7383,7 +7898,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Query")
-		case "archetype":
+		case "Archetype":
 			field := field
 
 			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
@@ -7392,7 +7907,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
-				res = ec._Query_archetype(ctx, field)
+				res = ec._Query_Archetype(ctx, field)
 				return res
 			}
 
@@ -7402,7 +7917,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
-		case "archetypes":
+		case "Archetypes":
 			field := field
 
 			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
@@ -7411,7 +7926,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
-				res = ec._Query_archetypes(ctx, field)
+				res = ec._Query_Archetypes(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -7424,7 +7939,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
-		case "quiz":
+		case "Quiz":
 			field := field
 
 			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
@@ -7433,7 +7948,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
-				res = ec._Query_quiz(ctx, field)
+				res = ec._Query_Quiz(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -7488,8 +8003,18 @@ func (ec *executionContext) _Question(ctx context.Context, sel ast.SelectionSet,
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Question")
-		case "question":
-			out.Values[i] = ec._Question_question(ctx, field, obj)
+		case "number":
+			out.Values[i] = ec._Question_number(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "title":
+			out.Values[i] = ec._Question_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "text":
+			out.Values[i] = ec._Question_text(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7601,6 +8126,11 @@ func (ec *executionContext) _QuizParams(ctx context.Context, sel ast.SelectionSe
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "intensityMax":
+			out.Values[i] = ec._QuizParams_intensityMax(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "countWeight":
 			out.Values[i] = ec._QuizParams_countWeight(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7675,25 +8205,61 @@ func (ec *executionContext) _Result(ctx context.Context, sel ast.SelectionSet, o
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Result")
+		case "scores":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Result_scores(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "primaryMode":
 			out.Values[i] = ec._Result_primaryMode(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "supportingMode":
 			out.Values[i] = ec._Result_supportingMode(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "shadowMode":
 			out.Values[i] = ec._Result_shadowMode(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pdf":
 			out.Values[i] = ec._Result_pdf(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -7803,11 +8369,6 @@ func (ec *executionContext) _ShortArchetype(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "glyph":
-			out.Values[i] = ec._ShortArchetype_glyph(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "language":
 			out.Values[i] = ec._ShortArchetype_language(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7854,6 +8415,8 @@ func (ec *executionContext) _TakeQuiz(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "userId":
 			out.Values[i] = ec._TakeQuiz_userId(ctx, field, obj)
+		case "options":
+			out.Values[i] = ec._TakeQuiz_options(ctx, field, obj)
 		case "quizId":
 			out.Values[i] = ec._TakeQuiz_quizId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7861,11 +8424,6 @@ func (ec *executionContext) _TakeQuiz(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "paramsId":
 			out.Values[i] = ec._TakeQuiz_paramsId(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "scores":
-			out.Values[i] = ec._TakeQuiz_scores(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8290,6 +8848,26 @@ func (ec *executionContext) marshalNAnswer2ᚖgithubᚗcomᚋvisakmᚋarchetype�
 	return ec._Answer(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNAnswerInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐAnswerInput(ctx context.Context, v any) (models.AnswerInput, error) {
+	res, err := ec.unmarshalInputAnswerInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNAnswerInput2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐAnswerInputᚄ(ctx context.Context, v any) ([]models.AnswerInput, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]models.AnswerInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNAnswerInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐAnswerInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
 func (ec *executionContext) unmarshalNArchetypeName2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐArchetypeName(ctx context.Context, v any) (models.ArchetypeName, error) {
 	tmp, err := graphql.UnmarshalString(v)
 	res := models.ArchetypeName(tmp)
@@ -8323,6 +8901,11 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) unmarshalNCheckQuestionInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐCheckQuestionInput(ctx context.Context, v any) (models.CheckQuestionInput, error) {
+	res, err := ec.unmarshalInputCheckQuestionInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNDate2timeᚐTime(ctx context.Context, v any) (time.Time, error) {
 	res, err := graphql.UnmarshalTime(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -8341,6 +8924,11 @@ func (ec *executionContext) marshalNDate2timeᚐTime(ctx context.Context, sel as
 
 func (ec *executionContext) marshalNFile2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐFile(ctx context.Context, sel ast.SelectionSet, v models.File) graphql.Marshaler {
 	return ec._File(ctx, sel, &v)
+}
+
+func (ec *executionContext) unmarshalNFinishQuizInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐFinishQuizInput(ctx context.Context, v any) (models.FinishQuizInput, error) {
+	res, err := ec.unmarshalInputFinishQuizInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
@@ -8458,11 +9046,7 @@ func (ec *executionContext) marshalNQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋ
 	return ec._Quiz(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNScore2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx context.Context, sel ast.SelectionSet, v models.Score) graphql.Marshaler {
-	return ec._Score(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx context.Context, sel ast.SelectionSet, v []models.Score) graphql.Marshaler {
+func (ec *executionContext) marshalNScore2ᚕᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.Score) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -8486,7 +9070,7 @@ func (ec *executionContext) marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetype�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNScore2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx, sel, v[i])
+			ret[i] = ec.marshalNScore2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -8504,6 +9088,16 @@ func (ec *executionContext) marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetype�
 	}
 
 	return ret
+}
+
+func (ec *executionContext) marshalNScore2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx context.Context, sel ast.SelectionSet, v *models.Score) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._Score(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNShortArchetype2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetype(ctx context.Context, sel ast.SelectionSet, v models.ShortArchetype) graphql.Marshaler {
@@ -8562,6 +9156,11 @@ func (ec *executionContext) marshalNShortArchetype2ᚖgithubᚗcomᚋvisakmᚋar
 		return graphql.Null
 	}
 	return ec._ShortArchetype(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNStartQuizInput2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐStartQuizInput(ctx context.Context, v any) (models.StartQuizInput, error) {
+	res, err := ec.unmarshalInputStartQuizInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalNString2string(ctx context.Context, v any) (string, error) {
@@ -8624,14 +9223,14 @@ func (ec *executionContext) marshalNTakeQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetyp
 	return ec._TakeQuiz(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNUInt82uint8(ctx context.Context, v any) (uint8, error) {
-	res, err := scalar.UnmarshalUInt8(v)
+func (ec *executionContext) unmarshalNUint82uint8(ctx context.Context, v any) (uint8, error) {
+	res, err := scalar.UnmarshalUint8(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNUInt82uint8(ctx context.Context, sel ast.SelectionSet, v uint8) graphql.Marshaler {
+func (ec *executionContext) marshalNUint82uint8(ctx context.Context, sel ast.SelectionSet, v uint8) graphql.Marshaler {
 	_ = sel
-	res := scalar.MarshalUInt8(v)
+	res := scalar.MarshalUint8(v)
 	if res == graphql.Null {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -8640,14 +9239,14 @@ func (ec *executionContext) marshalNUInt82uint8(ctx context.Context, sel ast.Sel
 	return res
 }
 
-func (ec *executionContext) unmarshalNUInt82ᚕuint8ᚄ(ctx context.Context, v any) ([]uint8, error) {
+func (ec *executionContext) unmarshalNUint82ᚕuint8ᚄ(ctx context.Context, v any) ([]uint8, error) {
 	var vSlice []any
 	vSlice = graphql.CoerceList(v)
 	var err error
 	res := make([]uint8, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNUInt82uint8(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNUint82uint8(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -8655,10 +9254,10 @@ func (ec *executionContext) unmarshalNUInt82ᚕuint8ᚄ(ctx context.Context, v a
 	return res, nil
 }
 
-func (ec *executionContext) marshalNUInt82ᚕuint8ᚄ(ctx context.Context, sel ast.SelectionSet, v []uint8) graphql.Marshaler {
+func (ec *executionContext) marshalNUint82ᚕuint8ᚄ(ctx context.Context, sel ast.SelectionSet, v []uint8) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	for i := range v {
-		ret[i] = ec.marshalNUInt82uint8(ctx, sel, v[i])
+		ret[i] = ec.marshalNUint82uint8(ctx, sel, v[i])
 	}
 
 	for _, e := range ret {
@@ -8972,6 +9571,18 @@ func (ec *executionContext) marshalODate2timeᚐTime(ctx context.Context, sel as
 	return res
 }
 
+func (ec *executionContext) unmarshalOID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx context.Context, v any) (primitive.ObjectID, error) {
+	res, err := scalar.UnmarshalID(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx context.Context, sel ast.SelectionSet, v primitive.ObjectID) graphql.Marshaler {
+	_ = sel
+	_ = ctx
+	res := scalar.MarshalID(v)
+	return res
+}
+
 func (ec *executionContext) marshalOResult2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐResult(ctx context.Context, sel ast.SelectionSet, v models.Result) graphql.Marshaler {
 	return ec._Result(ctx, sel, &v)
 }
@@ -9003,6 +9614,24 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	_ = sel
 	_ = ctx
 	res := graphql.MarshalString(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOUint8Hash2githubᚗcomᚋvisakmᚋarchetypeᚋtypesᚐUint8Hash(ctx context.Context, v any) (types.Uint8Hash, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := scalar.UnmarshalUint8Hash(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOUint8Hash2githubᚗcomᚋvisakmᚋarchetypeᚋtypesᚐUint8Hash(ctx context.Context, sel ast.SelectionSet, v types.Uint8Hash) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := scalar.MarshalUint8Hash(v)
 	return res
 }
 

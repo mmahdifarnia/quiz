@@ -35,7 +35,7 @@ func Seed() {
 
 	// Create a WaitGroup to wait for all goroutines to complete
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(4)
 
 	archetypeNameToIDMap := make(chan ArchetypeNameToIDMap, 7)
 
@@ -44,7 +44,10 @@ func Seed() {
 		defer wg.Done()
 		defer close(archetypeNameToIDMap)
 		fmt.Println("Seeding archetypes...")
-		seedArchetypes(db, archetypeNameToIDMap)
+		if err := seedArchetypes(db, archetypeNameToIDMap); err != nil {
+			errChan <- fmt.Errorf("failed to seed archetypes: %v", err)
+			return
+		}
 		fmt.Println("Archetypes seeded successfully!")
 	}()
 
@@ -52,7 +55,10 @@ func Seed() {
 	go func() {
 		defer wg.Done()
 		fmt.Println("Seeding quiz...")
-		seedQuiz(db)
+		if err := seedQuiz(db); err != nil {
+			errChan <- fmt.Errorf("failed to seed quiz: %v", err)
+			return
+		}
 		fmt.Println("Quiz seeded successfully!")
 	}()
 
@@ -67,11 +73,20 @@ func Seed() {
 		fmt.Println("Modes seeded successfully!")
 	}()
 
+	go func() {
+		defer wg.Done()
+		fmt.Println("Seeding params...")
+		if err := seedParams(db); err != nil {
+			errChan <- fmt.Errorf("failed to seed params: %v", err)
+			return
+		}
+		fmt.Println("Params seeded successfully!")
+	}()
+
 	// Wait for all goroutines to complete
 	go func() {
 		wg.Wait()
 		close(errChan)
-
 	}()
 
 	// Check for any errors

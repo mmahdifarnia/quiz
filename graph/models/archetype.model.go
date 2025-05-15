@@ -13,7 +13,6 @@ type ShortArchetype struct {
 	Signs    []string           `bson:"signs" json:"signs"`
 	Planets  []string           `bson:"planets" json:"planets"`
 	Houses   []uint8            `bson:"houses" json:"houses"`
-	Glyph    File               `bson:"glyph" json:"glyph"`
 	Language string             `bson:"language" json:"language"`
 }
 

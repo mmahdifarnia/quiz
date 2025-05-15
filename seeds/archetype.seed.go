@@ -2,10 +2,10 @@ package seeds
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"github.com/visakm/archetype/graph/models"
+	"github.com/visakm/archetype/types"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -193,15 +193,15 @@ open.`,
 	}
 }
 
-func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNameToIDMap) {
-	collection := db.Collection("archetypes")
+func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNameToIDMap) error {
+	collection := db.Collection(types.ArchetypeColl)
 
 	archetypes := archetypes()
 
 	options := options.InsertMany().SetOrdered(true)
 	data, err := collection.InsertMany(context.TODO(), archetypes, options)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	archetypeMap := make(ArchetypeNameToIDMap)
@@ -218,4 +218,5 @@ func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNam
 
 	archetypeNameToIDMap <- archetypeMap
 
+	return nil
 }

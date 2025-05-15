@@ -1,61 +1,26 @@
 package services
 
 import (
-	"context"
 	"math"
 	"math/rand"
 	"sort"
 
-	"github.com/visakm/archetype/graph/models"
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-const quizCollection = "quizzes"
+const resultCollection = "results"
 
-type QuizService struct {
-	Coll *mongo.Collection
+type ResultService struct {
+	ResultColl       *mongo.Collection
+	QuizParamService *QuizParamsService
 }
 
-func NewQuizService(db *mongo.Database) *QuizService {
-	return &QuizService{
-		Coll: db.Collection(quizCollection),
+func NewResultService(db *mongo.Database, quizParamService *QuizParamsService) *ResultService {
+	return &ResultService{
+		ResultColl:       db.Collection(resultCollection),
+		QuizParamService: quizParamService,
 	}
 }
-
-func (s *QuizService) GetActiveQuiz(ctx context.Context) (*models.Quiz, error) {
-	quiz := &models.Quiz{}
-	err := s.Coll.FindOne(ctx, bson.M{"active": true}).Decode(quiz)
-
-	if err != nil {
-		return nil, err
-	}
-	return quiz, nil
-}
-
-// func (s *QuizService) getQuizParams(id primitive.ObjectID) (*models.QuizParams, error) {
-// 	params := &models.QuizParams{}
-// 	err := s.Coll.FindOne(s.Ctx, bson.M{"_id": id}).Decode(params)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	return params, nil
-// }
-
-// func (s *QuizService) TakeQuiz(quizId primitive.ObjectID, paramsId primitive.ObjectID) (*models.TakeQuiz, error) {
-
-// 	quiz, err := s.GetQuiz(quizId)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	// params, err := s.getQuizParams(paramsId)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return quiz , nil
-// }
 
 // NonlinearCompression applies non-linear compression to an intensity value
 func NonlinearCompression(intensity float64, maxIntensity float64, exponent float64) float64 {

@@ -121,7 +121,7 @@ call_argument_directives_with_null: true
 # gqlgen will search for any type names in the schema in these go packages
 # if they match it will use them, otherwise it will generate them.
 autobind:
-  - "github.com/visakm/archetype/graph/models"
+  # - "github.com/visakm/archetype/graph/models"
 
 # This section declares type mapping between the GraphQL and go type systems
 #
@@ -132,7 +132,14 @@ models:
   ID:
     model:
       - github.com/visakm/archetype/graph/scalar.ID
-      - github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int32
+  Int64:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int
+      - github.com/99designs/gqlgen/graphql.Int64
+      # - github.com/99designs/gqlgen/graphql.ID
       # - github.com/99designs/gqlgen/graphql.Int
       # - github.com/99designs/gqlgen/graphql.Int64
       # - github.com/99designs/gqlgen/graphql.Int32
@@ -144,9 +151,13 @@ models:
   Date:
     model:
       - github.com/99designs/gqlgen/graphql.Time
-  UInt8:
+  Uint8:
     model:
-      - github.com/visakm/archetype/graph/scalar.UInt8
+      - github.com/visakm/archetype/graph/scalar.Uint8
+  Uint8Hash:
+    model:
+      - github.com/visakm/archetype/graph/scalar.Uint8Hash
+
   # The GraphQL spec explicitly states that the Int type is a signed 32-bit
   # integer. Using Go int or int64 to represent it can lead to unexpected
   # behavior, and some GraphQL tools like Apollo Router will fail when
@@ -156,17 +167,13 @@ models:
   # integers, or ignore the spec and bind Int to graphql.Int / graphql.Int64
   # (the default behavior of gqlgen). This is fine in simple use cases when you
   # do not need to worry about interoperability and only expect small numbers.
-  Int:
-    model:
-      - github.com/99designs/gqlgen/graphql.Int32
-  Int64:
-    model:
-      - github.com/99designs/gqlgen/graphql.Int
-      - github.com/99designs/gqlgen/graphql.Int64
+
   Archetype:
     model: github.com/visakm/archetype/graph/models.Archetype
   ShortArchetype:
     model: github.com/visakm/archetype/graph/models.ShortArchetype
+  ArchetypeName:
+    model: github.com/visakm/archetype/graph/models.ArchetypeName
   File:
     model: github.com/visakm/archetype/graph/models.File
   Quiz:
@@ -187,5 +194,11 @@ models:
     model: github.com/visakm/archetype/graph/models.Score
   QuizParams:
     model: github.com/visakm/archetype/graph/models.QuizParams
-  ArchetypeName:
-    model: github.com/visakm/archetype/graph/models.ArchetypeName
+  CheckQuestionInput:
+    model: github.com/visakm/archetype/graph/models.CheckQuestionInput
+  AnswerInput:
+    model: github.com/visakm/archetype/graph/models.AnswerInput
+  StartQuizInput:
+    model: github.com/visakm/archetype/graph/models.StartQuizInput
+  FinishQuizInput:
+    model: github.com/visakm/archetype/graph/models.FinishQuizInput

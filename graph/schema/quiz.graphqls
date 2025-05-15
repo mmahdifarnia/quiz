@@ -1,10 +1,13 @@
 type Answer {
+  number: Uint8!
   text: String!
   archetypeName: ArchetypeName!
 }
 
 type Question {
-  question: String!
+  number: Uint8!
+  title: String!
+  text: String!
   answers: [Answer!]!
 }
 
@@ -17,13 +20,9 @@ type Quiz {
   updatedAt: Date!
 }
 
-type Score {
-  archetypeName: ArchetypeName!
-  score: Float!
-}
-
 type QuizParams {
   id: ID!
+  intensityMax: Uint8!
   countWeight: Float!
   intensityWeight: Float!
   exponent: Float!
@@ -36,11 +35,31 @@ type QuizParams {
 
 type TakeQuiz {
   id: ID!
-  userId: String
+  userId: ID
+  options: Uint8Hash
   quizId: ID!
   paramsId: ID!
-  scores: [Score!]!
   startedAt: Date!
   completedAt: Date
   result: Result
+}
+
+input CheckQuestionInput {
+  questionNo: Uint8!
+  answers: [AnswerInput!]!
+  takeQuizId: ID!
+}
+
+input AnswerInput {
+  answerNo: Uint8!
+  intensity: Uint8!
+}
+
+input StartQuizInput {
+  quizId: ID!
+  userId: ID!
+}
+
+input FinishQuizInput {
+  takeQuizId: ID!
 }

@@ -1,4 +1,10 @@
+type Score {
+  archetypeName: ArchetypeName!
+  score: Float!
+}
+
 type Result {
+  scores: [Score!]!
   primaryMode: Mode!
   supportingMode: Mode!
   shadowMode: Mode!

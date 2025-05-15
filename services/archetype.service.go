@@ -4,13 +4,12 @@ import (
 	"context"
 
 	"github.com/visakm/archetype/graph/models"
+	"github.com/visakm/archetype/types"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
-const archetypeCollection = "archetypes"
 
 // ArchetypeService provides methods to interact with the archetype collection.
 type ArchetypeService struct {
@@ -20,7 +19,7 @@ type ArchetypeService struct {
 // NewArchetypeService creates a new ArchetypeService with the given MongoDB collection.
 func NewArchetypeService(db *mongo.Database) *ArchetypeService {
 	return &ArchetypeService{
-		Coll: db.Collection(archetypeCollection),
+		Coll: db.Collection(types.ArchetypeColl),
 	}
 }
 

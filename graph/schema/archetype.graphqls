@@ -1,11 +1,20 @@
+enum ArchetypeName {
+  Mirror
+  Map
+  Collectivephile
+  LimitalSwimmer
+  SymbolicArchitect
+  EchoWeaver
+  SignalSplitter
+}
+
 type ShortArchetype {
   id: ID!
   name: ArchetypeName!
   mantra: String!
   signs: [String!]!
   planets: [String!]!
-  houses: [UInt8!]!
-  glyph: File!
+  houses: [Uint8!]!
   language: String!
 }
 
@@ -17,7 +26,7 @@ type Archetype {
   coreSymbol: String!
   signs: [String!]!
   planets: [String!]!
-  houses: [UInt8!]!
+  houses: [Uint8!]!
   psychicGift: String!
   shadow: [String!]!
   mantra: String!
@@ -25,19 +34,8 @@ type Archetype {
   mainDescription: String!
   innerQuestions: String!
   symbolicSuggestion: String!
-  position: UInt8!
-  glyph: File!
+  position: Uint8!
   language: String!
   createdAt: Date!
   updatedAt: Date!
-}
-
-enum ArchetypeName {
-  Mirror
-  Map
-  Collectivephile
-  LimitalSwimmer
-  SymbolicArchitect
-  EchoWeaver
-  SignalSplitter
 }

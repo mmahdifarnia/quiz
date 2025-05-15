@@ -1,12 +1,15 @@
 scalar Date
-scalar UInt8
+scalar Uint8
+scalar Uint8Hash
 
 type Query {
-  archetype(id: ID!): Archetype
-  archetypes: [ShortArchetype!]!
-  quiz: Quiz!
+  Archetype(id: ID!): Archetype
+  Archetypes: [ShortArchetype!]!
+  Quiz: Quiz!
 }
 
 type Mutation {
-  takeQuiz(quizId: ID!, paramsId: ID!): TakeQuiz!
+  CheckQuestion(input: CheckQuestionInput!): TakeQuiz!
+  StartQuiz(input: StartQuizInput!): TakeQuiz!
+  FinishQuiz(input: FinishQuizInput!): TakeQuiz!
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/visakm/archetype/graph/models"
+	"github.com/visakm/archetype/types"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -214,7 +215,7 @@ func getModeSeedData(archetypeNameToIDMap ArchetypeNameToIDMap) []interface{} {
 func seedModes(db *mongo.Database, archetypeNameToIDMap <-chan ArchetypeNameToIDMap) error {
 	modes := getModeSeedData(<-archetypeNameToIDMap)
 
-	_, err := db.Collection("modes").InsertMany(context.TODO(), modes)
+	_, err := db.Collection(types.ModeColl).InsertMany(context.TODO(), modes)
 	if err != nil {
 		log.Fatal(err)
 	}
