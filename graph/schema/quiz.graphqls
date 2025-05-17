@@ -1,7 +1,6 @@
 type Answer {
-  number: Uint8!
+  number: Uint8! #this number also represents the associated archetype
   text: String!
-  archetypeName: ArchetypeName!
 }
 
 type Question {
@@ -35,10 +34,9 @@ type QuizParams {
 
 type TakeQuiz {
   id: ID!
-  userId: ID
+  userId: ID!
   options: Uint8Hash
   quizId: ID!
-  paramsId: ID!
   startedAt: Date!
   completedAt: Date
   result: Result

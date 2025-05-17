@@ -16,12 +16,13 @@ import (
 type TakeQuizService struct {
 	TakeQuizColl      *mongo.Collection
 	QuizParamsService *QuizParamsService
+	ResultService     *ResultService
 }
 
-func NewTakeQuizService(db *mongo.Database, paramsService *QuizParamsService) *TakeQuizService {
+func NewTakeQuizService(db *mongo.Database, resultService *ResultService) *TakeQuizService {
 	return &TakeQuizService{
-		TakeQuizColl:      db.Collection(types.TakeQuizColl),
-		QuizParamsService: paramsService,
+		TakeQuizColl:  db.Collection(types.TakeQuizColl),
+		ResultService: resultService,
 	}
 }
 
@@ -51,7 +52,7 @@ func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.Check
 		return nil, err
 	}
 
-	answers := make(map[uint8]uint8)
+	answers := make(types.Uint8KeyValue)
 
 	for _, answer := range input.Answers {
 		answers[answer.AnswerNo] = answer.Intensity
@@ -104,16 +105,9 @@ func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.Check
 
 func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.StartQuizInput) (*models.TakeQuiz, error) {
 
-	params, err := s.QuizParamsService.GetActiveParams(ctx)
-
-	if err != nil {
-		return nil, err
-	}
-
 	takeQuiz := &models.TakeQuiz{
 		UserID:    input.UserID,
 		QuizID:    input.QuizID,
-		ParamsID:  params.ID,
 		StartedAt: time.Now(),
 	}
 
@@ -148,7 +142,30 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 		return nil, err
 	}
 
+	intensityMap, err := calculateIntensityMap(updatedTakeQuiz.Options)
+
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := s.ResultService.MakeResult(ctx, intensityMap)
+	if err != nil {
+		return nil, err
+	}
+
+	updatedTakeQuiz.Result = *result
 	updatedTakeQuiz.CompletedAt = completedAt
 
 	return &updatedTakeQuiz, nil
+}
+
+func calculateIntensityMap(options types.Uint8Hash) (ArchetypeIntensityMap, error) {
+	intensityMap := make(ArchetypeIntensityMap)
+	for _, answers := range options {
+		for positionNo, intensity := range answers {
+			intensityMap[models.PositionToArchetype[positionNo]] = append(intensityMap[models.PositionToArchetype[positionNo]], intensity)
+		}
+	}
+
+	return intensityMap, nil
 }

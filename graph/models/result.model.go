@@ -1,8 +1,6 @@
 package models
 
-import (
-	"go.mongodb.org/mongo-driver/bson/primitive"
-)
+import "go.mongodb.org/mongo-driver/bson/primitive"
 
 type Score struct {
 	ArchetypeName ArchetypeName `bson:"archetype_name" json:"archetypeName"`
@@ -10,10 +8,13 @@ type Score struct {
 }
 
 type Result struct {
-	Scores         [7]Score              `bson:"scores,omitempty" json:"scores"`
-	ModeIDs        [3]primitive.ObjectID `bson:"mode_ids"`
-	PrimaryMode    Mode                  `json:"primaryMode"`
-	SupportingMode Mode                  `json:"supportingMode"`
-	ShadowMode     Mode                  `json:"shadowMode"`
-	PDF            File                  `json:"pdf" bson:"pdf"`
+	Scores           []Score            `bson:"scores,omitempty" json:"scores"`
+	ParamsID         primitive.ObjectID `bson:"params_id" json:"paramsId"`
+	PrimaryModeID    primitive.ObjectID `bson:"primary_mode_id" json:"primaryModeId"`
+	SupportingModeID primitive.ObjectID `bson:"supporting_mode_id" json:"supportingModeId"`
+	ShadowModeID     primitive.ObjectID `bson:"shadow_mode_id" json:"shadowModeId"`
+	PrimaryMode      *Mode              `bson:"-" json:"primaryMode"`
+	SupportingMode   *Mode              `bson:"-" json:"supportingMode"`
+	ShadowMode       *Mode              `bson:"-" json:"shadowMode"`
+	PDF              *File              `bson:"pdf" json:"pdf"`
 }

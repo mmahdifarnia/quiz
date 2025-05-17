@@ -5,6 +5,7 @@ type Score {
 
 type Result {
   scores: [Score!]!
+  paramsId: ID!
   primaryMode: Mode!
   supportingMode: Mode!
   shadowMode: Mode!

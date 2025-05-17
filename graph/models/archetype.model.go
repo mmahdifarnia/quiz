@@ -35,19 +35,24 @@ type Archetype struct {
 
 type ArchetypeName string
 
+type ArchetypePosition map[uint8]ArchetypeName
+
 const (
-	// Mirror represents the Mirror archetype type.
-	Mirror ArchetypeName = "The Mirror"
-	// Map represents the Map archetype type.
-	Map ArchetypeName = "The Map"
-	// Collectivephile represents the Collectivephile archetype type.
-	Collectivephile ArchetypeName = "The Collectivephile"
-	// LimitialSwimmer represents the Limitial Swimmer archetype type.
-	LimitialSwimmer ArchetypeName = "The Liminal Swimmer"
-	// SymbolicArchitect represents the Symbolic Architect archetype type.
+	Mirror            ArchetypeName = "The Mirror"
+	Map               ArchetypeName = "The Map"
+	Collectivephile   ArchetypeName = "The Collectivephile"
+	LimitialSwimmer   ArchetypeName = "The Liminal Swimmer"
 	SymbolicArchitect ArchetypeName = "The Symbolic Architect"
-	// EchoWeaver represents the Echo Weaver archetype type.
-	EchoWeaver ArchetypeName = "The Echo Weaver"
-	// SignalSplitter represents the Signal Splitter archetype type.
-	SignalSplitter ArchetypeName = "The Signal Splitter"
+	EchoWeaver        ArchetypeName = "The Echo Weaver"
+	SignalSplitter    ArchetypeName = "The Signal Splitter"
 )
+
+var PositionToArchetype = ArchetypePosition{
+	1: Mirror,
+	2: Map,
+	3: Collectivephile,
+	4: LimitialSwimmer,
+	5: SymbolicArchitect,
+	6: EchoWeaver,
+	7: SignalSplitter,
+}

@@ -9,9 +9,8 @@ import (
 
 // Answer represents a single answer option in a quiz question
 type Answer struct {
-	Number        uint8         `bson:"number" json:"number"`
-	Text          string        `bson:"text" json:"text"`
-	ArchetypeName ArchetypeName `bson:"archetype_name" json:"archetypeName"`
+	Number uint8  `bson:"number" json:"number"`
+	Text   string `bson:"text" json:"text"`
 }
 
 // Question represents a single quiz question with multiple answers
@@ -49,7 +48,6 @@ type QuizParams struct {
 type TakeQuiz struct {
 	ID          primitive.ObjectID `bson:"_id,omitempty" json:"id"`
 	QuizID      primitive.ObjectID `bson:"quiz_id" json:"quizId"`
-	ParamsID    primitive.ObjectID `bson:"params_id" json:"paramsId"`
 	UserID      primitive.ObjectID `bson:"user_id" json:"userId"`
 	Options     types.Uint8Hash    `bson:"options" json:"options"`
 	StartedAt   time.Time          `bson:"started_at" json:"startedAt"`

@@ -12,17 +12,19 @@ import (
 type QuizService struct {
 	QuizColl        *mongo.Collection
 	TakeQuizService *TakeQuizService
-	ResultService   *ResultService
+	ScoreService    *ScoreService
 }
 
 func NewQuizService(db *mongo.Database) *QuizService {
 	paramsService := NewQuizParamsService(db)
-	takeQuizService := NewTakeQuizService(db, paramsService)
-	resultService := NewResultService(db, paramsService)
+	scoreService := NewScoreService(paramsService)
+	resultService := NewResultService(db, scoreService)
+	takeQuizService := NewTakeQuizService(db, resultService)
+
 	return &QuizService{
 		QuizColl:        db.Collection(types.QuizColl),
 		TakeQuizService: takeQuizService,
-		ResultService:   resultService,
+		ScoreService:    scoreService,
 	}
 }
 
