@@ -28,7 +28,7 @@ type Mode struct {
 	SymbolicTask string             `bson:"symbolic_task" json:"symbolic_task"`
 	Astrology    string             `bson:"astrology,omitempty" json:"astrology,omitempty"`
 	Description  string             `bson:"description" json:"description"`
-	Archetype    ShortArchetype     `bson:"-" json:"archetype"`
+	Archetype    *ShortArchetype    `bson:"archetype" json:"archetype"`
 	CreatedAt    time.Time          `bson:"created_at" json:"createdAt"`
 	UpdatedAt    time.Time          `bson:"updated_at" json:"updatedAt"`
 }

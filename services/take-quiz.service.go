@@ -122,8 +122,10 @@ func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.StartQuiz
 }
 
 func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQuizInput) (*models.TakeQuiz, error) {
+	takeQuizID := input.TakeQuizID
+
 	filter := bson.M{
-		"_id": input.TakeQuizID,
+		"_id": takeQuizID,
 	}
 
 	completedAt := time.Now()
@@ -148,7 +150,8 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 		return nil, err
 	}
 
-	result, err := s.ResultService.MakeResult(ctx, intensityMap)
+	result, err := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID)
+
 	if err != nil {
 		return nil, err
 	}

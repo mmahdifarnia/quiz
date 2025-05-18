@@ -2556,9 +2556,9 @@ func (ec *executionContext) _Mode_archetype(ctx context.Context, field graphql.C
 		}
 		return graphql.Null
 	}
-	res := resTmp.(models.ShortArchetype)
+	res := resTmp.(*models.ShortArchetype)
 	fc.Result = res
-	return ec.marshalNShortArchetype2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetype(ctx, field.Selections, res)
+	return ec.marshalNShortArchetype2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetype(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mode_archetype(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -9011,10 +9011,6 @@ func (ec *executionContext) marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetype�
 	}
 
 	return ret
-}
-
-func (ec *executionContext) marshalNShortArchetype2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetype(ctx context.Context, sel ast.SelectionSet, v models.ShortArchetype) graphql.Marshaler {
-	return ec._ShortArchetype(ctx, sel, &v)
 }
 
 func (ec *executionContext) marshalNShortArchetype2ᚕᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetypeᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.ShortArchetype) graphql.Marshaler {
