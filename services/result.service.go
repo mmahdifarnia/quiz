@@ -32,14 +32,15 @@ func (s *ResultService) MakeResult(
 	takeQuizId primitive.ObjectID,
 ) (*models.Result, error) {
 
-	scores, err := s.ScoreService.ScoreArchetypes(ctx, options)
+	scores, paramsID, err := s.ScoreService.ScoreArchetypes(ctx, options)
 
 	if err != nil {
 		return nil, err
 	}
 
 	result := &models.Result{
-		Scores: scores,
+		Scores:   scores,
+		ParamsID: paramsID,
 	}
 
 	//TODO add mode for results

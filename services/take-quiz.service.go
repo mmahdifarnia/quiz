@@ -9,7 +9,6 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 	"golang.org/x/exp/maps"
 )
 
@@ -128,38 +127,68 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 		"_id": takeQuizID,
 	}
 
+	// Use FindOneAndUpdate instead of UpdateOne to get the updated document
+	var TakeQuiz models.TakeQuiz
+	err := s.TakeQuizColl.FindOne(ctx, filter).Decode(&TakeQuiz)
+	if err != nil {
+		return nil, err
+	}
+
+	intensityMap, err := calculateIntensityMap(TakeQuiz.Options)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// make results here
+	result, err := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID)
 	completedAt := time.Now()
 
-	update := bson.M{
-		"$set": bson.M{
-			"completedAt": completedAt,
-		},
-	}
-
-	// Use FindOneAndUpdate instead of UpdateOne to get the updated document
-	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
-	var updatedTakeQuiz models.TakeQuiz
-	err := s.TakeQuizColl.FindOneAndUpdate(ctx, filter, update, opts).Decode(&updatedTakeQuiz)
 	if err != nil {
 		return nil, err
 	}
 
-	intensityMap, err := calculateIntensityMap(updatedTakeQuiz.Options)
+	//make 2 concurrent jobs here
+	errCh := make(chan error)
+	successCh := make(chan bool)
 
-	if err != nil {
+	// 1.Go routine to make pdf
+
+	go func() {
+		pdfService := NewPDFService()
+		err = pdfService.generatePDF(result)
+		if err != nil {
+			errCh <- err
+		} else {
+			successCh <- true
+		}
+	}()
+
+	// 2.Go routine to update TakeQuiz with result and completedAt
+	go func() {
+		update := bson.M{
+			"$set": bson.M{
+				"completedAt": completedAt,
+				"result":      result,
+			},
+		}
+		_, err = s.TakeQuizColl.UpdateOne(ctx, filter, update)
+		if err != nil {
+			errCh <- err
+		} else {
+			successCh <- true
+		}
+	}()
+
+	select {
+	case err := <-errCh:
 		return nil, err
+	case <-successCh:
+		TakeQuiz.Result = *result
+		TakeQuiz.CompletedAt = completedAt
+		return &TakeQuiz, nil
 	}
 
-	result, err := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID)
-
-	if err != nil {
-		return nil, err
-	}
-
-	updatedTakeQuiz.Result = *result
-	updatedTakeQuiz.CompletedAt = completedAt
-
-	return &updatedTakeQuiz, nil
 }
 
 func calculateIntensityMap(options types.Uint8Hash) (ArchetypeIntensityMap, error) {

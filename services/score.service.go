@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/visakm/archetype/graph/models"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type ScoreService struct {
@@ -29,12 +30,12 @@ func nonLinearCompression(intensity uint8, maxIntensity uint8, exponent float64)
 }
 
 // ScoreArchetypes calculates scores for each archetype based on intensity maps
-func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap ArchetypeIntensityMap) ([]models.Score, error) {
+func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap ArchetypeIntensityMap) ([]models.Score, primitive.ObjectID, error) {
 	// Apply jitter to weights - using uniform distribution between (1-jitter) and (1+jitter)
 	params, err := s.ParamsService.GetActiveParams(ctx)
 
 	if err != nil {
-		return nil, err
+		return nil, primitive.NilObjectID, err
 	}
 
 	jitter := params.Jitter
@@ -97,5 +98,5 @@ func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap Archety
 		return results[i].Score > results[j].Score
 	})
 
-	return results, nil
+	return results, params.ID, nil
 }
