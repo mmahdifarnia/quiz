@@ -1,6 +1,7 @@
-package objectstorage
+package object
 
 import (
+	"context"
 	"log"
 	"os"
 
@@ -15,10 +16,29 @@ type MinioConfig struct {
 	AccessKeyID     string
 	SecretAccessKey string
 	UseSSL          bool
+	Region          string
+}
+
+func initMinio(ctx context.Context, client *minio.Client, bucketNames []string) error {
+	for _, bucketName := range bucketNames {
+		exists, err := client.BucketExists(ctx, bucketName)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			err = client.MakeBucket(ctx, bucketName, minio.MakeBucketOptions{
+				Region: "",
+			})
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // NewMinioClient initializes and returns a MinIO client using config from environment variables
-func NewMinioClient() (*minio.Client, error) {
+func NewMinioClient(bucketNames []string) (*minio.Client, error) {
 	err := godotenv.Load("./shared/object/.env")
 
 	if err != nil {
@@ -27,13 +47,27 @@ func NewMinioClient() (*minio.Client, error) {
 
 	config := MinioConfig{
 		Endpoint:        os.Getenv("MINIO_ENDPOINT"),
-		AccessKeyID:     os.Getenv("MINIO_ACCESS_KEY"),
-		SecretAccessKey: os.Getenv("MINIO_SECRET_KEY"),
+		AccessKeyID:     os.Getenv("MINIO_ROOT_USER"),
+		SecretAccessKey: os.Getenv("MINIO_ROOT_PASSWORD"),
 		UseSSL:          os.Getenv("MINIO_USE_SSL") == "true",
+		Region:          os.Getenv("MINIO_REGION"),
 	}
 
-	return minio.New(config.Endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(config.AccessKeyID, config.SecretAccessKey, ""),
-		Secure: config.UseSSL,
+	minioClient, err := minio.New(config.Endpoint, &minio.Options{
+		Creds:      credentials.NewStaticV4(config.AccessKeyID, config.SecretAccessKey, ""),
+		Secure:     config.UseSSL,
+		Region:     config.Region,
 	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	
+	err = initMinio(context.Background(), minioClient, bucketNames)
+	if err != nil {
+		return nil, err
+	}
+
+	return minioClient, nil
 }

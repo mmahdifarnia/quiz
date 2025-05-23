@@ -52,7 +52,7 @@ type TakeQuiz struct {
 	Options     types.Uint8Hash    `bson:"options" json:"options"`
 	StartedAt   time.Time          `bson:"started_at" json:"startedAt"`
 	CompletedAt time.Time          `bson:"completed_at,omitempty" json:"completedAt"`
-	Result      Result             `bson:"result,omitempty,omitzero" json:"result"`
+	Result      *Result             `bson:"result,omitempty,omitzero" json:"result"`
 }
 
 type CheckQuestionInput struct {

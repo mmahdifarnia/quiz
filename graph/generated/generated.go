@@ -81,7 +81,6 @@ type ComplexityRoot struct {
 		Bucket    func(childComplexity int) int
 		CreatedAt func(childComplexity int) int
 		Filename  func(childComplexity int) int
-		ID        func(childComplexity int) int
 		MimeType  func(childComplexity int) int
 		UpdatedAt func(childComplexity int) int
 	}
@@ -370,13 +369,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.File.Filename(childComplexity), true
-
-	case "File.id":
-		if e.complexity.File.ID == nil {
-			break
-		}
-
-		return e.complexity.File.ID(childComplexity), true
 
 	case "File.mimeType":
 		if e.complexity.File.MimeType == nil {
@@ -956,7 +948,6 @@ type Archetype {
 }
 `, BuiltIn: false},
 	{Name: "../schema/file.graphqls", Input: `type File {
-  id: ID!
   filename: String!
   bucket: String!
   # metadata: JSON
@@ -2217,50 +2208,6 @@ func (ec *executionContext) fieldContext_Archetype_updatedAt(_ context.Context, 
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Date does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _File_id(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_File_id(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.ID, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(primitive.ObjectID)
-	fc.Result = res
-	return ec.marshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_File_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "File",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type ID does not have child fields")
 		},
 	}
 	return fc, nil
@@ -4620,8 +4567,6 @@ func (ec *executionContext) fieldContext_Result_pdf(_ context.Context, field gra
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "id":
-				return ec.fieldContext_File_id(ctx, field)
 			case "filename":
 				return ec.fieldContext_File_filename(ctx, field)
 			case "bucket":
@@ -5316,9 +5261,9 @@ func (ec *executionContext) _TakeQuiz_result(ctx context.Context, field graphql.
 	if resTmp == nil {
 		return graphql.Null
 	}
-	res := resTmp.(models.Result)
+	res := resTmp.(*models.Result)
 	fc.Result = res
-	return ec.marshalOResult2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐResult(ctx, field.Selections, res)
+	return ec.marshalOResult2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_TakeQuiz_result(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -7627,11 +7572,6 @@ func (ec *executionContext) _File(ctx context.Context, sel ast.SelectionSet, obj
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("File")
-		case "id":
-			out.Values[i] = ec._File_id(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "filename":
 			out.Values[i] = ec._File_filename(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -9480,8 +9420,11 @@ func (ec *executionContext) marshalODate2timeᚐTime(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) marshalOResult2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐResult(ctx context.Context, sel ast.SelectionSet, v models.Result) graphql.Marshaler {
-	return ec._Result(ctx, sel, &v)
+func (ec *executionContext) marshalOResult2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐResult(ctx context.Context, sel ast.SelectionSet, v *models.Result) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Result(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOString2string(ctx context.Context, v any) (string, error) {

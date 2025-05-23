@@ -13,18 +13,20 @@ type QuizService struct {
 	QuizColl        *mongo.Collection
 	TakeQuizService *TakeQuizService
 	ScoreService    *ScoreService
+	FileService     *FileService
 }
 
-func NewQuizService(db *mongo.Database) *QuizService {
+func NewQuizService(db *mongo.Database, fileService *FileService) *QuizService {
 	paramsService := NewQuizParamsService(db)
 	scoreService := NewScoreService(paramsService)
 	resultService := NewResultService(db, scoreService)
-	takeQuizService := NewTakeQuizService(db, resultService)
+	takeQuizService := NewTakeQuizService(db, resultService, fileService)
 
 	return &QuizService{
 		QuizColl:        db.Collection(types.QuizColl),
 		TakeQuizService: takeQuizService,
 		ScoreService:    scoreService,
+		FileService:     fileService,
 	}
 }
 

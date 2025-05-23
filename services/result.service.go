@@ -30,12 +30,16 @@ func (s *ResultService) MakeResult(
 	ctx context.Context,
 	options ArchetypeIntensityMap,
 	takeQuizId primitive.ObjectID,
-) (*models.Result, error) {
+	errChan chan<- error,
+)  (<-chan *models.Mode, <-chan *models.Result) {
+
+	modeChan := make(chan *models.Mode,3)
+	modeResultCh := make(chan *models.Result)
 
 	scores, paramsID, err := s.ScoreService.ScoreArchetypes(ctx, options)
 
 	if err != nil {
-		return nil, err
+		errChan <- err
 	}
 
 	result := &models.Result{
@@ -140,29 +144,39 @@ func (s *ResultService) MakeResult(
 
 	cursor, err := s.ArchetypeColl.Aggregate(ctx, pipeline)
 	if err != nil {
-		return nil, err
+		errChan <- err
 	}
+
 	defer cursor.Close(ctx)
 
 	var aggregationResult []models.Mode
 
 	if err := cursor.All(ctx, &aggregationResult); err != nil {
-		return nil, err
+		errChan <- err
 	}
 
-	for _, mode := range aggregationResult {
-		switch mode.Type {
-		case models.ModeTypePrimary:
-			result.PrimaryModeID = mode.ID
-			result.PrimaryMode = &mode
-		case models.ModeTypeSupporting:
-			result.SupportingModeID = mode.ID
-			result.SupportingMode = &mode
-		case models.ModeTypeShadow:
-			result.ShadowModeID = mode.ID
-			result.ShadowMode = &mode
-		}
-	}
 
-	return result, nil
+	go func() {
+		defer close(modeChan)
+		for _, mode := range aggregationResult {
+			modeChan <- &mode
+			switch mode.Type {
+			case models.ModeTypePrimary:
+				result.PrimaryModeID = mode.ID
+				result.PrimaryMode = &mode
+			case models.ModeTypeSupporting:
+				result.SupportingModeID = mode.ID
+				result.SupportingMode = &mode
+			case models.ModeTypeShadow:
+				result.ShadowModeID = mode.ID
+				result.ShadowMode = &mode
+			}
+		}	
+
+		modeResultCh <- result
+	}()
+
+
+
+	return modeChan,modeResultCh
 }

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/99designs/gqlgen/graphql/handler"
@@ -17,7 +18,13 @@ import (
 )
 
 func injectServices() *resolvers.Resolver {
+
+	//shared services
 	database := database.GetMirrorMapDB()
+	fileService, err := services.NewFileService()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	return &resolvers.Resolver{
 		ArchetypeService: services.NewArchetypeService(
@@ -25,6 +32,7 @@ func injectServices() *resolvers.Resolver {
 		),
 		QuizService: services.NewQuizService(
 			database,
+			fileService,
 		),
 	}
 }

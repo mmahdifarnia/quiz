@@ -1,16 +1,16 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/visakm/archetype/graph/models"
+	"github.com/visakm/archetype/types"
 )
 
 // PDFLayout represents the JSON structure for PDF configuration
@@ -42,24 +42,45 @@ type Content struct {
 	Text []Text `json:"text"`
 }
 
-type PDFService struct{}
-
-func NewPDFService() *PDFService {
-	return &PDFService{}
+type PDFService struct{
+	fileService *FileService
 }
 
-func (s *PDFService) generatePDF(result *models.Result) error {
+func NewPDFService(fileService *FileService) *PDFService{
+	return &PDFService{
+		fileService: fileService,
+	}
+}
+
+func (s *PDFService) generatePDF(
+	ctx context.Context,
+	currentTime int64,
+	modeCh <-chan *models.Mode,
+	errCh chan<- error,
+)  <-chan *models.File {
+	fmt.Println("generating PDF")
+	layoutCh := make(chan PDFLayout)
+	fileCh := make(chan *models.File)
+	objectName := fmt.Sprintf("result_%d.pdf", currentTime)
 	// Get absolute path for tmp directory
 	tmpDir, err := filepath.Abs("./tmp")
 	if err != nil {
-		return fmt.Errorf("failed to get absolute path: %v", err)
+		errCh <- fmt.Errorf("failed to get absolute path: %v", err)
 	}
 
 	// Create tmp directory if it doesn't exist
 	if err := os.MkdirAll(tmpDir, 0755); err != nil {
-		return fmt.Errorf("failed to create tmp directory: %v", err)
+		errCh <- fmt.Errorf("failed to create tmp directory: %v", err)
 	}
 
+	go s.setLayout(modeCh, layoutCh)
+
+	go s.handleFile(ctx, currentTime, tmpDir, objectName, layoutCh, fileCh, errCh)
+	return fileCh
+}
+
+
+func (s *PDFService) setLayout( modeCh <-chan *models.Mode , layoutCh chan<- PDFLayout) {
 	// Create default PDF layout
 	layout := PDFLayout{
 		Paper:      "A4",
@@ -83,7 +104,7 @@ func (s *PDFService) generatePDF(result *models.Result) error {
 					Text: []Text{
 						{
 							Value: "Primary Mode",
-							Pos:   []int{100, 700},
+							Pos:   []int{400, 700},
 							Font: Font{
 								Name: "Helvetica",
 								Size: 24,
@@ -123,44 +144,58 @@ func (s *PDFService) generatePDF(result *models.Result) error {
 		},
 	}
 
-	// Update the content with result data
-	// Page 1: Primary Mode
-	if result.PrimaryMode != nil {
-		layout.Pages["1"].Content.Text[0].Value = result.PrimaryMode.Description
+	for mode := range modeCh {
+		switch mode.Type {
+		case models.ModeTypePrimary:
+			layout.Pages["1"].Content.Text[0].Value = mode.Description
+		case models.ModeTypeSupporting:
+			layout.Pages["2"].Content.Text[0].Value = mode.Description
+		case models.ModeTypeShadow:
+			layout.Pages["3"].Content.Text[0].Value = mode.Description
+		}
 	}
+	layoutCh <- layout
 
-	// Page 2: Supporting Information
-	if result.SupportingMode != nil {
-		layout.Pages["2"].Content.Text[0].Value = result.SupportingMode.Description
-	}
+}
 
-	// Page 3: Shadow Information
-	if result.ShadowMode != nil {
-		layout.Pages["3"].Content.Text[0].Value = result.ShadowMode.Description
+func (s *PDFService) handleFile(
+	ctx context.Context,
+	currentTime int64,
+	tmpDir string,
+	objectName string,
+	layoutCh <-chan PDFLayout,
+	fileCh chan<- *models.File,
+	errCh chan<- error,
+	) {
+	layout := <-layoutCh
+		// Create a tmporary file with the updated configuration
+		jsonFilePath := filepath.Join(tmpDir, fmt.Sprintf("pdf_layout_%d.json", currentTime))
+		
+		updatedLayout, err := json.MarshalIndent(layout, "", "  ")
 
-	}
+		if err != nil {
+			errCh <- err
+		}
 
-	currentTime := time.Now().Unix()
+		if err := os.WriteFile(jsonFilePath, updatedLayout, 0644); err != nil {
+			errCh <- err
+		}
 
-	// Create a tmporary file with the updated configuration
-	jsonFilePath := filepath.Join(tmpDir, fmt.Sprintf("pdf_layout_%d.json", currentTime))
-	updatedLayout, err := json.MarshalIndent(layout, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(jsonFilePath, updatedLayout, 0644); err != nil {
-		return err
-	}
+		// Create PDF using the updated configuration
+		outputPath := filepath.Join(tmpDir, objectName)
+		defer os.Remove(outputPath)
+		err = api.CreateFile("", jsonFilePath, outputPath, model.NewDefaultConfiguration())
+		
+		if err != nil {
+			errCh <- fmt.Errorf("error creating PDF: %v", err)
+		}
 
-	defer os.Remove(jsonFilePath)
-
-	// Create PDF using the updated configuration
-	outputPath := filepath.Join(tmpDir, fmt.Sprintf("result_output_%d.pdf", currentTime))
-	err = api.CreateFile("", jsonFilePath, outputPath, model.NewDefaultConfiguration())
-	if err != nil {
-		log.Printf("Error creating PDF: %v", err)
-		return err
-	}
-
-	return nil
+		err = s.fileService.FUploadFile(ctx, objectName, outputPath, types.MINIO_QUIZ_RESULT_BUCKET)
+		if err != nil {
+			errCh <- fmt.Errorf("error uploading PDF: %v", err)
+		}
+		fileCh <- &models.File{
+			Filename: objectName,
+			Bucket: types.MINIO_QUIZ_RESULT_BUCKET,
+		}
 }
