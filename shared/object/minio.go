@@ -54,16 +54,15 @@ func NewMinioClient(bucketNames []string) (*minio.Client, error) {
 	}
 
 	minioClient, err := minio.New(config.Endpoint, &minio.Options{
-		Creds:      credentials.NewStaticV4(config.AccessKeyID, config.SecretAccessKey, ""),
-		Secure:     config.UseSSL,
-		Region:     config.Region,
+		Creds:  credentials.NewStaticV4(config.AccessKeyID, config.SecretAccessKey, ""),
+		Secure: config.UseSSL,
+		Region: config.Region,
 	})
 
 	if err != nil {
 		return nil, err
 	}
 
-	
 	err = initMinio(context.Background(), minioClient, bucketNames)
 	if err != nil {
 		return nil, err

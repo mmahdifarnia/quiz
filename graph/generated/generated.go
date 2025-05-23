@@ -78,11 +78,8 @@ type ComplexityRoot struct {
 	}
 
 	File struct {
-		Bucket    func(childComplexity int) int
 		CreatedAt func(childComplexity int) int
-		Filename  func(childComplexity int) int
-		MimeType  func(childComplexity int) int
-		UpdatedAt func(childComplexity int) int
+		Filepath  func(childComplexity int) int
 	}
 
 	Mode struct {
@@ -139,9 +136,7 @@ type ComplexityRoot struct {
 
 	Result struct {
 		PDF            func(childComplexity int) int
-		ParamsID       func(childComplexity int) int
 		PrimaryMode    func(childComplexity int) int
-		Scores         func(childComplexity int) int
 		ShadowMode     func(childComplexity int) int
 		SupportingMode func(childComplexity int) int
 	}
@@ -349,13 +344,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Archetype.UpdatedAt(childComplexity), true
 
-	case "File.bucket":
-		if e.complexity.File.Bucket == nil {
-			break
-		}
-
-		return e.complexity.File.Bucket(childComplexity), true
-
 	case "File.createdAt":
 		if e.complexity.File.CreatedAt == nil {
 			break
@@ -363,26 +351,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.File.CreatedAt(childComplexity), true
 
-	case "File.filename":
-		if e.complexity.File.Filename == nil {
+	case "File.filepath":
+		if e.complexity.File.Filepath == nil {
 			break
 		}
 
-		return e.complexity.File.Filename(childComplexity), true
-
-	case "File.mimeType":
-		if e.complexity.File.MimeType == nil {
-			break
-		}
-
-		return e.complexity.File.MimeType(childComplexity), true
-
-	case "File.updatedAt":
-		if e.complexity.File.UpdatedAt == nil {
-			break
-		}
-
-		return e.complexity.File.UpdatedAt(childComplexity), true
+		return e.complexity.File.Filepath(childComplexity), true
 
 	case "Mode.archetype":
 		if e.complexity.Mode.Archetype == nil {
@@ -649,26 +623,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Result.PDF(childComplexity), true
 
-	case "Result.paramsId":
-		if e.complexity.Result.ParamsID == nil {
-			break
-		}
-
-		return e.complexity.Result.ParamsID(childComplexity), true
-
 	case "Result.primaryMode":
 		if e.complexity.Result.PrimaryMode == nil {
 			break
 		}
 
 		return e.complexity.Result.PrimaryMode(childComplexity), true
-
-	case "Result.scores":
-		if e.complexity.Result.Scores == nil {
-			break
-		}
-
-		return e.complexity.Result.Scores(childComplexity), true
 
 	case "Result.shadowMode":
 		if e.complexity.Result.ShadowMode == nil {
@@ -948,12 +908,8 @@ type Archetype {
 }
 `, BuiltIn: false},
 	{Name: "../schema/file.graphqls", Input: `type File {
-  filename: String!
-  bucket: String!
-  # metadata: JSON
-  mimeType: String!
+  filepath: String!
   createdAt: Date!
-  updatedAt: Date!
 }
 `, BuiltIn: false},
 	{Name: "../schema/mode.graphqls", Input: `enum ModeType {
@@ -1043,8 +999,6 @@ input FinishQuizInput {
 }
 
 type Result {
-  scores: [Score!]!
-  paramsId: ID!
   primaryMode: Mode!
   supportingMode: Mode!
   shadowMode: Mode!
@@ -2213,8 +2167,8 @@ func (ec *executionContext) fieldContext_Archetype_updatedAt(_ context.Context, 
 	return fc, nil
 }
 
-func (ec *executionContext) _File_filename(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_File_filename(ctx, field)
+func (ec *executionContext) _File_filepath(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_File_filepath(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -2227,7 +2181,7 @@ func (ec *executionContext) _File_filename(ctx context.Context, field graphql.Co
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Filename, nil
+		return obj.Filepath, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -2244,95 +2198,7 @@ func (ec *executionContext) _File_filename(ctx context.Context, field graphql.Co
 	return ec.marshalNString2string(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_File_filename(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "File",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _File_bucket(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_File_bucket(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Bucket, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(string)
-	fc.Result = res
-	return ec.marshalNString2string(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_File_bucket(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "File",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _File_mimeType(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_File_mimeType(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.MimeType, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(string)
-	fc.Result = res
-	return ec.marshalNString2string(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_File_mimeType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_File_filepath(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "File",
 		Field:      field,
@@ -2377,50 +2243,6 @@ func (ec *executionContext) _File_createdAt(ctx context.Context, field graphql.C
 }
 
 func (ec *executionContext) fieldContext_File_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "File",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Date does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _File_updatedAt(ctx context.Context, field graphql.CollectedField, obj *models.File) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_File_updatedAt(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.UpdatedAt, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(time.Time)
-	fc.Result = res
-	return ec.marshalNDate2timeᚐTime(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_File_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "File",
 		Field:      field,
@@ -4248,100 +4070,6 @@ func (ec *executionContext) fieldContext_QuizParams_updatedAt(_ context.Context,
 	return fc, nil
 }
 
-func (ec *executionContext) _Result_scores(ctx context.Context, field graphql.CollectedField, obj *models.Result) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Result_scores(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.Scores, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.([]models.Score)
-	fc.Result = res
-	return ec.marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_Result_scores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Result",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "archetypeName":
-				return ec.fieldContext_Score_archetypeName(ctx, field)
-			case "score":
-				return ec.fieldContext_Score_score(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type Score", field.Name)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Result_paramsId(ctx context.Context, field graphql.CollectedField, obj *models.Result) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_Result_paramsId(ctx, field)
-	if err != nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithFieldContext(ctx, fc)
-	defer func() {
-		if r := recover(); r != nil {
-			ec.Error(ctx, ec.Recover(ctx, r))
-			ret = graphql.Null
-		}
-	}()
-	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (any, error) {
-		ctx = rctx // use context from middleware stack in children
-		return obj.ParamsID, nil
-	})
-	if err != nil {
-		ec.Error(ctx, err)
-		return graphql.Null
-	}
-	if resTmp == nil {
-		if !graphql.HasFieldError(ctx, fc) {
-			ec.Errorf(ctx, "must not be null")
-		}
-		return graphql.Null
-	}
-	res := resTmp.(primitive.ObjectID)
-	fc.Result = res
-	return ec.marshalNID2goᚗmongodbᚗorgᚋmongoᚑdriverᚋbsonᚋprimitiveᚐObjectID(ctx, field.Selections, res)
-}
-
-func (ec *executionContext) fieldContext_Result_paramsId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Result",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type ID does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _Result_primaryMode(ctx context.Context, field graphql.CollectedField, obj *models.Result) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Result_primaryMode(ctx, field)
 	if err != nil {
@@ -4567,16 +4295,10 @@ func (ec *executionContext) fieldContext_Result_pdf(_ context.Context, field gra
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "filename":
-				return ec.fieldContext_File_filename(ctx, field)
-			case "bucket":
-				return ec.fieldContext_File_bucket(ctx, field)
-			case "mimeType":
-				return ec.fieldContext_File_mimeType(ctx, field)
+			case "filepath":
+				return ec.fieldContext_File_filepath(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_File_createdAt(ctx, field)
-			case "updatedAt":
-				return ec.fieldContext_File_updatedAt(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type File", field.Name)
 		},
@@ -5274,10 +4996,6 @@ func (ec *executionContext) fieldContext_TakeQuiz_result(_ context.Context, fiel
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
-			case "scores":
-				return ec.fieldContext_Result_scores(ctx, field)
-			case "paramsId":
-				return ec.fieldContext_Result_paramsId(ctx, field)
 			case "primaryMode":
 				return ec.fieldContext_Result_primaryMode(ctx, field)
 			case "supportingMode":
@@ -7572,28 +7290,13 @@ func (ec *executionContext) _File(ctx context.Context, sel ast.SelectionSet, obj
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("File")
-		case "filename":
-			out.Values[i] = ec._File_filename(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "bucket":
-			out.Values[i] = ec._File_bucket(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "mimeType":
-			out.Values[i] = ec._File_mimeType(ctx, field, obj)
+		case "filepath":
+			out.Values[i] = ec._File_filepath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		case "createdAt":
 			out.Values[i] = ec._File_createdAt(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "updatedAt":
-			out.Values[i] = ec._File_updatedAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8080,16 +7783,6 @@ func (ec *executionContext) _Result(ctx context.Context, sel ast.SelectionSet, o
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Result")
-		case "scores":
-			out.Values[i] = ec._Result_scores(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "paramsId":
-			out.Values[i] = ec._Result_paramsId(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "primaryMode":
 			out.Values[i] = ec._Result_primaryMode(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -8903,54 +8596,6 @@ func (ec *executionContext) marshalNQuiz2ᚖgithubᚗcomᚋvisakmᚋarchetypeᚋ
 		return graphql.Null
 	}
 	return ec._Quiz(ctx, sel, v)
-}
-
-func (ec *executionContext) marshalNScore2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx context.Context, sel ast.SelectionSet, v models.Score) graphql.Marshaler {
-	return ec._Score(ctx, sel, &v)
-}
-
-func (ec *executionContext) marshalNScore2ᚕgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScoreᚄ(ctx context.Context, sel ast.SelectionSet, v []models.Score) graphql.Marshaler {
-	ret := make(graphql.Array, len(v))
-	var wg sync.WaitGroup
-	isLen1 := len(v) == 1
-	if !isLen1 {
-		wg.Add(len(v))
-	}
-	for i := range v {
-		i := i
-		fc := &graphql.FieldContext{
-			Index:  &i,
-			Result: &v[i],
-		}
-		ctx := graphql.WithFieldContext(ctx, fc)
-		f := func(i int) {
-			defer func() {
-				if r := recover(); r != nil {
-					ec.Error(ctx, ec.Recover(ctx, r))
-					ret = nil
-				}
-			}()
-			if !isLen1 {
-				defer wg.Done()
-			}
-			ret[i] = ec.marshalNScore2githubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐScore(ctx, sel, v[i])
-		}
-		if isLen1 {
-			f(i)
-		} else {
-			go f(i)
-		}
-
-	}
-	wg.Wait()
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
 }
 
 func (ec *executionContext) marshalNShortArchetype2ᚕᚖgithubᚗcomᚋvisakmᚋarchetypeᚋgraphᚋmodelsᚐShortArchetypeᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.ShortArchetype) graphql.Marshaler {

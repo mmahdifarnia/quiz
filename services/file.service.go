@@ -14,7 +14,7 @@ type FileService struct {
 	minioClient *minio.Client
 }
 
-func NewFileService() (*FileService, error)	 {
+func NewFileService() (*FileService, error) {
 	minioClient, err := object.NewMinioClient([]string{types.MINIO_QUIZ_RESULT_BUCKET})
 	if err != nil {
 		log.Printf("Error creating minio client: %v", err)
@@ -26,9 +26,16 @@ func NewFileService() (*FileService, error)	 {
 	}, nil
 }
 
-
-func (s *FileService) FUploadFile(ctx context.Context,objectName string, filePath string, bucketName string) error {
-	_, err := s.minioClient.FPutObject(ctx, bucketName, objectName, filePath, minio.PutObjectOptions{})
+func (s *FileService) FUploadFile(ctx context.Context, objectName string, filePath string, bucketName string, userMetadata map[string]string) error {
+	_, err := s.minioClient.FPutObject(ctx, bucketName, objectName, filePath, minio.PutObjectOptions{
+		UserMetadata:       userMetadata,
+		ContentType:        "application/pdf",
+		ContentLanguage:    "en",
+		ContentEncoding:    "gzip",
+		ContentDisposition: "inline",
+		CacheControl:       "max-age=31536000, public",
+		StorageClass:       "STANDARD",
+	})
 	if err != nil {
 		log.Printf("Error uploading file: %v", err)
 		return err
@@ -44,4 +51,3 @@ func (s *FileService) GetFileURL(ctx context.Context, objectName string, bucketN
 	}
 	return url.String(), nil
 }
-

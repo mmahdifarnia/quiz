@@ -21,7 +21,7 @@ type TakeQuizService struct {
 }
 
 func NewTakeQuizService(db *mongo.Database, resultService *ResultService, fileService *FileService) *TakeQuizService {
-	
+
 	pdfService := NewPDFService(fileService)
 	return &TakeQuizService{
 		TakeQuizColl:  db.Collection(types.TakeQuizColl),
@@ -149,35 +149,29 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 	completedAt := time.Now()
 	// make results here
 	//1.Go routine to make result
-	modeChan,modeResultCh := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID, errCh)
+	modeChan, modeResultCh := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID, errCh)
 
 	// 2.Go routine to make pdf
-	fileCh := s.PDFService.generatePDF(ctx, completedAt.Unix(), modeChan, errCh)
+	fileCh := s.PDFService.generatePDF(ctx, takeQuiz.ID, completedAt.Unix(), modeChan, errCh)
 	var result *models.Result
 	for {
-
 		select {
 		case err := <-errCh:
 			return nil, err
 		case modeResult := <-modeResultCh:
 			result = modeResult
 		case file := <-fileCh:
-			fmt.Println("file", file)
 			result.PDF = file
-
 		case <-time.After(10 * time.Second):
 			return nil, fmt.Errorf("timeout")
 		}
-
-
-		if 
-			result.PDF != nil &&
+		if result.PDF != nil &&
 			result.Scores != nil &&
 			result.ParamsID != primitive.NilObjectID &&
 			result.PrimaryMode != nil &&
 			result.SupportingMode != nil &&
 			result.ShadowMode != nil {
-			s.finalUpdate(ctx, filter, result)	
+			s.finalUpdate(ctx, filter, result)
 			break
 		}
 	}
@@ -189,6 +183,19 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 
 }
 
+func (s *TakeQuizService) finalUpdate(ctx context.Context, filter bson.M, result *models.Result) error {
+	update := bson.M{
+		"$set": bson.M{
+			"result": result,
+		},
+	}
+	_, err := s.TakeQuizColl.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func calculateIntensityMap(options types.Uint8Hash) (ArchetypeIntensityMap, error) {
 	intensityMap := make(ArchetypeIntensityMap)
 	for _, answers := range options {
@@ -198,17 +205,4 @@ func calculateIntensityMap(options types.Uint8Hash) (ArchetypeIntensityMap, erro
 	}
 
 	return intensityMap, nil
-}
-
-func (s *TakeQuizService) finalUpdate(ctx context.Context, filter bson.M, result *models.Result) error {
-	update := bson.M{
-		"$set": bson.M{
-			"result": result,	
-		},
-	}
-	_, err := s.TakeQuizColl.UpdateOne(ctx, filter, update)
-	if err != nil {
-		return err
-	}
-	return nil
 }

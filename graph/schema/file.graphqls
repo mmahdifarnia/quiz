@@ -1,8 +1,4 @@
 type File {
-  filename: String!
-  bucket: String!
-  # metadata: JSON
-  mimeType: String!
+  filepath: String!
   createdAt: Date!
-  updatedAt: Date!
 }

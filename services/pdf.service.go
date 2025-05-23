@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/visakm/archetype/graph/models"
 	"github.com/visakm/archetype/types"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 // PDFLayout represents the JSON structure for PDF configuration
@@ -42,11 +44,11 @@ type Content struct {
 	Text []Text `json:"text"`
 }
 
-type PDFService struct{
+type PDFService struct {
 	fileService *FileService
 }
 
-func NewPDFService(fileService *FileService) *PDFService{
+func NewPDFService(fileService *FileService) *PDFService {
 	return &PDFService{
 		fileService: fileService,
 	}
@@ -54,10 +56,11 @@ func NewPDFService(fileService *FileService) *PDFService{
 
 func (s *PDFService) generatePDF(
 	ctx context.Context,
+	takeQuizID primitive.ObjectID,
 	currentTime int64,
 	modeCh <-chan *models.Mode,
 	errCh chan<- error,
-)  <-chan *models.File {
+) <-chan *models.File {
 	fmt.Println("generating PDF")
 	layoutCh := make(chan PDFLayout)
 	fileCh := make(chan *models.File)
@@ -75,12 +78,13 @@ func (s *PDFService) generatePDF(
 
 	go s.setLayout(modeCh, layoutCh)
 
-	go s.handleFile(ctx, currentTime, tmpDir, objectName, layoutCh, fileCh, errCh)
+	go s.handleFile(ctx, takeQuizID, currentTime, tmpDir, objectName, layoutCh, fileCh, errCh)
 	return fileCh
 }
 
+func (s *PDFService) setLayout(modeCh <-chan *models.Mode, layoutCh chan<- PDFLayout) {
+	defer close(layoutCh)
 
-func (s *PDFService) setLayout( modeCh <-chan *models.Mode , layoutCh chan<- PDFLayout) {
 	// Create default PDF layout
 	layout := PDFLayout{
 		Paper:      "A4",
@@ -154,48 +158,58 @@ func (s *PDFService) setLayout( modeCh <-chan *models.Mode , layoutCh chan<- PDF
 			layout.Pages["3"].Content.Text[0].Value = mode.Description
 		}
 	}
-	layoutCh <- layout
 
+	layoutCh <- layout
 }
 
 func (s *PDFService) handleFile(
 	ctx context.Context,
+	takeQuizID primitive.ObjectID,
 	currentTime int64,
 	tmpDir string,
 	objectName string,
 	layoutCh <-chan PDFLayout,
 	fileCh chan<- *models.File,
 	errCh chan<- error,
-	) {
+) {
 	layout := <-layoutCh
-		// Create a tmporary file with the updated configuration
-		jsonFilePath := filepath.Join(tmpDir, fmt.Sprintf("pdf_layout_%d.json", currentTime))
-		
-		updatedLayout, err := json.MarshalIndent(layout, "", "  ")
+	// Create a tmporary file with the updated configuration
+	jsonFilePath := filepath.Join(tmpDir, fmt.Sprintf("pdf_layout_%d.json", currentTime))
 
-		if err != nil {
-			errCh <- err
-		}
+	updatedLayout, err := json.MarshalIndent(layout, "", "  ")
 
-		if err := os.WriteFile(jsonFilePath, updatedLayout, 0644); err != nil {
-			errCh <- err
-		}
+	if err != nil {
+		errCh <- err
+	}
 
-		// Create PDF using the updated configuration
-		outputPath := filepath.Join(tmpDir, objectName)
-		defer os.Remove(outputPath)
-		err = api.CreateFile("", jsonFilePath, outputPath, model.NewDefaultConfiguration())
-		
-		if err != nil {
-			errCh <- fmt.Errorf("error creating PDF: %v", err)
-		}
+	if err := os.WriteFile(jsonFilePath, updatedLayout, 0644); err != nil {
+		errCh <- err
+	}
 
-		err = s.fileService.FUploadFile(ctx, objectName, outputPath, types.MINIO_QUIZ_RESULT_BUCKET)
-		if err != nil {
-			errCh <- fmt.Errorf("error uploading PDF: %v", err)
-		}
-		fileCh <- &models.File{
-			Filename: objectName,
-			Bucket: types.MINIO_QUIZ_RESULT_BUCKET,
-		}
+	// Create PDF using the updated configuration
+	outputPath := filepath.Join(tmpDir, objectName)
+	defer os.Remove(outputPath)
+	err = api.CreateFile("", jsonFilePath, outputPath, model.NewDefaultConfiguration())
+
+	if err != nil {
+		errCh <- fmt.Errorf("error creating PDF: %v", err)
+	}
+
+	err = s.fileService.FUploadFile(
+		ctx,
+		objectName,
+		outputPath,
+		types.MINIO_QUIZ_RESULT_BUCKET,
+		map[string]string{
+			"type":         "quiz_result",
+			"take_quiz_id": takeQuizID.Hex(),
+		},
+	)
+	if err != nil {
+		errCh <- fmt.Errorf("error uploading PDF: %v", err)
+	}
+	fileCh <- &models.File{
+		Filepath:  fmt.Sprintf("%s/%s", types.MINIO_QUIZ_RESULT_BUCKET, objectName),
+		CreatedAt: time.Now(),
+	}
 }

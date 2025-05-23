@@ -31,9 +31,9 @@ func (s *ResultService) MakeResult(
 	options ArchetypeIntensityMap,
 	takeQuizId primitive.ObjectID,
 	errChan chan<- error,
-)  (<-chan *models.Mode, <-chan *models.Result) {
+) (<-chan *models.Mode, <-chan *models.Result) {
 
-	modeChan := make(chan *models.Mode,3)
+	modeChan := make(chan *models.Mode, 3)
 	modeResultCh := make(chan *models.Result)
 
 	scores, paramsID, err := s.ScoreService.ScoreArchetypes(ctx, options)
@@ -155,7 +155,6 @@ func (s *ResultService) MakeResult(
 		errChan <- err
 	}
 
-
 	go func() {
 		defer close(modeChan)
 		for _, mode := range aggregationResult {
@@ -171,12 +170,10 @@ func (s *ResultService) MakeResult(
 				result.ShadowModeID = mode.ID
 				result.ShadowMode = &mode
 			}
-		}	
+		}
 
 		modeResultCh <- result
 	}()
 
-
-
-	return modeChan,modeResultCh
+	return modeChan, modeResultCh
 }
