@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -19,13 +19,13 @@ type ArchetypeService struct {
 // NewArchetypeService creates a new ArchetypeService with the given MongoDB collection.
 func NewArchetypeService(db *mongo.Database) *ArchetypeService {
 	return &ArchetypeService{
-		Coll: db.Collection(types.ArchetypeColl),
+		Coll: db.Collection(config.ArchetypeColl),
 	}
 }
 
 // GetArchetypeByID finds an archetype by its ID.
-func (s *ArchetypeService) GetArchetypeByID(ctx context.Context, id primitive.ObjectID) (*models.Archetype, error) {
-	var archetype models.Archetype
+func (s *ArchetypeService) GetArchetypeByID(ctx context.Context, id primitive.ObjectID) (*models.ArchetypeBS, error) {
+	var archetype models.ArchetypeBS
 	filter := bson.M{"_id": id}
 	err := s.Coll.FindOne(ctx, filter).Decode(&archetype)
 
@@ -39,7 +39,7 @@ func (s *ArchetypeService) GetArchetypeByID(ctx context.Context, id primitive.Ob
 }
 
 // ListArchetypes returns all archetypes.
-func (s *ArchetypeService) ListArchetypes(ctx context.Context) ([]*models.ShortArchetype, error) {
+func (s *ArchetypeService) ListArchetypes(ctx context.Context) ([]*models.ShortArchetypeBS, error) {
 	project := bson.M{
 		"id":       1,
 		"name":     1,
@@ -58,9 +58,9 @@ func (s *ArchetypeService) ListArchetypes(ctx context.Context) ([]*models.ShortA
 
 	defer cursor.Close(ctx)
 
-	var archetypes []*models.ShortArchetype
+	var archetypes []*models.ShortArchetypeBS
 	for cursor.Next(ctx) {
-		var archetype models.ShortArchetype
+		var archetype models.ShortArchetypeBS
 		if err := cursor.Decode(&archetype); err != nil {
 			return nil, err
 		}

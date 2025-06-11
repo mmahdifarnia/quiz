@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -18,8 +18,8 @@ func archetypes() []interface{} {
 	now := time.Now()
 
 	return []interface{}{
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.Mirror,
 				Signs:    []string{"Libra", "Pisces"},
 				Planets:  []string{"Venus", "Neptune", "Pluto"},
@@ -44,8 +44,8 @@ resonance.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.Map,
 				Signs:    []string{"Virgo", "Sagittarius"},
 				Planets:  []string{"Mercury", "Jupiter", "Uranus"},
@@ -69,8 +69,8 @@ the myth inside the mess.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.Collectivephile,
 				Signs:    []string{"Aquarius", "Gemini"},
 				Planets:  []string{"Saturn", "Uranus", "Mercury"},
@@ -93,8 +93,8 @@ relational web to see your shape.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.LimitialSwimmer,
 				Signs:    []string{"Pisces", "Scorpion"},
 				Planets:  []string{"Pluto", "Neptune", "Moon"},
@@ -117,8 +117,8 @@ the new one isn't here yet. This archetype doesn't build—it melts.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.SymbolicArchitect,
 				Signs:    []string{"Capricorn", "Leo", "Aries", "Sagittarius"},
 				Planets:  []string{"Sun", "Saturn", "Moon", "Chiron"},
@@ -141,8 +141,8 @@ mask—it's sacred authorship.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.EchoWeaver,
 				Signs:    []string{"Cancer", "Pisces"},
 				Planets:  []string{"Moon", "Chiron"},
@@ -165,8 +165,8 @@ This is not regression. It is soul weaving.`,
 			CreatedAt:          now,
 			UpdatedAt:          now,
 		},
-		models.Archetype{
-			ShortArchetype: models.ShortArchetype{
+		models.ArchetypeBS{
+			ShortArchetypeBS: models.ShortArchetypeBS{
 				Name:     models.SignalSplitter,
 				Signs:    []string{"Gemini", "Aries", "Aquarius"},
 				Planets:  []string{"Mercury", "Pluto", "Uranus"},
@@ -194,7 +194,7 @@ open.`,
 }
 
 func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNameToIDMap) error {
-	collection := db.Collection(types.ArchetypeColl)
+	collection := db.Collection(config.ArchetypeColl)
 
 	archetypes := archetypes()
 
@@ -209,7 +209,7 @@ func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNam
 	for i, arch := range archetypes {
 		if i < len(data.InsertedIDs) {
 			if objID, ok := data.InsertedIDs[i].(primitive.ObjectID); ok {
-				if archetype, ok := arch.(models.Archetype); ok {
+				if archetype, ok := arch.(models.ArchetypeBS); ok {
 					archetypeMap[archetype.Name] = objID
 				}
 			}

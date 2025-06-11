@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -17,15 +17,15 @@ type QuizParamsService struct {
 // NewQuizParamsService creates a new QuizParamsService with the given MongoDB database.
 func NewQuizParamsService(db *mongo.Database) *QuizParamsService {
 	return &QuizParamsService{
-		ParamsColl: db.Collection(types.QuizParamsColl),
+		ParamsColl: db.Collection(config.QuizParamsColl),
 	}
 }
 
-func (s *QuizParamsService) GetActiveParams(ctx context.Context) (*models.QuizParams, error) {
+func (s *QuizParamsService) GetActiveParams(ctx context.Context) (*models.QuizParamsBS, error) {
 	paramsFilter := bson.M{"active": true}
 	paramsOpts := options.FindOne().SetSort(bson.M{"created_at": -1}) // Get the most recent active params
 
-	var params models.QuizParams
+	var params models.QuizParamsBS
 	err := s.ParamsColl.FindOne(ctx, paramsFilter, paramsOpts).Decode(&params)
 	if err != nil {
 		return nil, err

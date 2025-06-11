@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -19,9 +19,9 @@ type ResultService struct {
 
 func NewResultService(db *mongo.Database, scoreService *ScoreService) *ResultService {
 	return &ResultService{
-		TakeQuizColl:  db.Collection(types.TakeQuizColl),
-		ArchetypeColl: db.Collection(types.ArchetypeColl),
-		ModeColl:      db.Collection(types.ModeColl),
+		TakeQuizColl:  db.Collection(config.TakeQuizColl),
+		ArchetypeColl: db.Collection(config.ArchetypeColl),
+		ModeColl:      db.Collection(config.ModeColl),
 		ScoreService:  scoreService,
 	}
 }
@@ -31,10 +31,10 @@ func (s *ResultService) MakeResult(
 	options ArchetypeIntensityMap,
 	takeQuizId primitive.ObjectID,
 	errChan chan<- error,
-) (<-chan *models.Mode, <-chan *models.Result) {
+) (<-chan *models.ModeBS, <-chan *models.ResultBS) {
 
-	modeChan := make(chan *models.Mode, 3)
-	modeResultCh := make(chan *models.Result)
+	modeChan := make(chan *models.ModeBS, 3)
+	modeResultCh := make(chan *models.ResultBS)
 
 	scores, paramsID, err := s.ScoreService.ScoreArchetypes(ctx, options)
 
@@ -42,7 +42,7 @@ func (s *ResultService) MakeResult(
 		errChan <- err
 	}
 
-	result := &models.Result{
+	result := &models.ResultBS{
 		Scores:   scores,
 		ParamsID: paramsID,
 	}
@@ -79,7 +79,7 @@ func (s *ResultService) MakeResult(
 		},
 		bson.D{
 			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: types.ModeColl},
+				{Key: "from", Value: config.ModeColl},
 				{Key: "localField", Value: "_id"},
 				{Key: "foreignField", Value: "archetype_id"},
 				{Key: "let", Value: bson.D{
@@ -149,7 +149,7 @@ func (s *ResultService) MakeResult(
 
 	defer cursor.Close(ctx)
 
-	var aggregationResult []models.Mode
+	var aggregationResult []models.ModeBS
 
 	if err := cursor.All(ctx, &aggregationResult); err != nil {
 		errChan <- err

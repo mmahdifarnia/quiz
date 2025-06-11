@@ -6,7 +6,7 @@ import (
 	"math/rand"
 	"sort"
 
-	"github.com/visakm/archetype/graph/models"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -14,8 +14,8 @@ type ScoreService struct {
 	ParamsService *QuizParamsService
 }
 
-type ArchetypeIntensityMap map[models.ArchetypeName][]uint8
-type ArchetypeFloatMap map[models.ArchetypeName]float64
+type ArchetypeIntensityMap map[models.ArchetypeNameBS][]uint8
+type ArchetypeFloatMap map[models.ArchetypeNameBS]float64
 
 func NewScoreService(paramsService *QuizParamsService) *ScoreService {
 	return &ScoreService{
@@ -30,7 +30,7 @@ func nonLinearCompression(intensity uint8, maxIntensity uint8, exponent float64)
 }
 
 // ScoreArchetypes calculates scores for each archetype based on intensity maps
-func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap ArchetypeIntensityMap) ([]models.Score, primitive.ObjectID, error) {
+func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap ArchetypeIntensityMap) ([]*models.ScoreBS, primitive.ObjectID, error) {
 	// Apply jitter to weights - using uniform distribution between (1-jitter) and (1+jitter)
 	params, err := s.ParamsService.GetActiveParams(ctx)
 
@@ -85,9 +85,9 @@ func (s *ScoreService) ScoreArchetypes(ctx context.Context, intensityMap Archety
 	}
 
 	// Convert to slice for sorting
-	var results []models.Score
+	var results []*models.ScoreBS
 	for archetype, score := range normalizedScores {
-		results = append(results, models.Score{
+		results = append(results, &models.ScoreBS{
 			ArchetypeName: archetype,
 			Score:         score,
 		})

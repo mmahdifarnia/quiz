@@ -1,10 +1,10 @@
-# Archetype Project
+# Archetype Microservice
 
-Welcome to the Archetype Project! This project is designed to explore and define personal identity through a unique framework of archetypes and modes. Using GraphQL for API interactions and MongoDB for data storage, this application provides tools for users to engage with quizzes, explore different aspects of their personality, and understand their relational and symbolic patterns.
+Welcome to the Archetype Microservice! This project is designed to explore and define personal identity through a unique framework of archetypes and modes. Using gRPC for API interactions and MongoDB for data storage, this microservice provides tools for users to engage with quizzes, explore different aspects of their personality, and understand their relational and symbolic patterns.
 
 ## Overview
 
-The Archetype Project allows users to:
+The Archetype Microservice allows users to:
 
 - Discover their personal archetypes through interactive quizzes.
 - Explore detailed descriptions of different modes (Primary, Supporting, Shadow) associated with each archetype.
@@ -14,9 +14,8 @@ The Archetype Project allows users to:
 
 ### Prerequisites
 
-- Go (Golang) - for running the server and generating GraphQL code.
+- Go (Golang) - for running the server and generating gRPC code.
 - MongoDB - for storing archetype, mode, and quiz data.
-- Node.js (optional) - if integrating with frontend applications.
 
 ### Installation
 
@@ -33,38 +32,38 @@ The Archetype Project allows users to:
 3. **Install Dependencies**
 
    ```bash
-   make tidy
+   go mod tidy
    ```
 
-4. **Generate GraphQL Code**
-   This project uses `gqlgen` to generate GraphQL server code from schema definitions.
+4. **Generate gRPC Code**
+   This project uses `protoc` to generate gRPC server code from `.proto` file definitions.
 
    ```bash
-   make gqlgen
+   protoc --go_out=. --go-grpc_out=. grpc/protobuf/archetype_pb/archetype.proto
    ```
 
 5. **Seed the Database**
-   Run the seed scripts to populate MongoDB with initial archetype, mode, and quiz data.
+   Run the seed scripts to populate MongoDB with initial archetype, mode, and quiz data if available.
 
    ```bash
-   make seed
+   # Placeholder for seeding command
+   go run seeds/main.go
    ```
 
 6. **Run the Server**
-   Start the GraphQL server to handle API requests.
+   Start the gRPC server to handle API requests.
 
    ```bash
-   make run
+   go run Archetype/main.go
    ```
 
-   The server will typically run on `localhost:3000` unless configured otherwise. You can access the GraphQL playground at `http://localhost:3000/` to interact with the API.
+   The server will typically run on `localhost:50051` unless configured otherwise.
 
 ## Project Structure
 
-- **graph/**: Contains GraphQL schema definitions, resolvers, and generated code.
-  - **models/**: Defines the data structures used in the application.
-  - **resolvers/**: Contains the logic for handling GraphQL queries and mutations.
-  - **schema/**: GraphQL schema files defining types, queries, and mutations.
+- **grpc/**: Contains gRPC service definitions and generated code.
+  - **protobuf/archetype_pb/**: Defines the gRPC service and message structures used in the application.
+- **rpc/**: Contains the logic for handling gRPC requests and responses.
 - **seeds/**: Scripts to populate the database with initial data for archetypes, modes, and quizzes.
 
 ## Key Features
@@ -72,28 +71,44 @@ The Archetype Project allows users to:
 - **Archetypes**: Core identity patterns such as Mirror, Map, Collectivephile, and more. Each archetype represents a unique way of understanding and interacting with the world.
 - **Modes**: Different expressions of an archetype (Primary, Supporting, Shadow) that provide deeper insight into personal dynamics.
 - **Quizzes**: Interactive sets of questions and answers to help users identify their dominant archetypes.
-- **GraphQL API**: A powerful API to query archetype data, submit quiz responses, and retrieve personalized insights.
-- **Models**: Data structures that define archetypes, quizzes, and other entities in the system. These models are used throughout the application to maintain consistency and type safety.
-- **Queries**: GraphQL queries that allow clients to retrieve specific data:
-  - `archetype(id: ID!)`: Fetch a specific archetype by its ID with complete details
-  - `archetypes`: Retrieve a list of all archetypes with basic information
-  - `quiz`: Get the currently active quiz for users to take
-- **Mutations**: GraphQL mutations for modifying data:
-  - `takeQuiz`: Submit quiz responses and receive personalized archetype results
+- **gRPC API**: A powerful API to query archetype data, submit quiz responses, and retrieve personalized insights.
+
+## gRPC API Methods
+
+The Archetype Microservice exposes the following gRPC methods for interaction:
+
+- **GetArchetypes**: Retrieves a list of all archetypes with basic information.
+  - **Input**: `GetArchetypesInputPB` (empty input)
+  - **Output**: `AllArchetypesPB` (list of short archetype profiles)
+- **GetArchetype**: Fetches detailed information about a specific archetype by its ID.
+  - **Input**: `GetArchetypeInputPB` (requires an ID)
+  - **Output**: `ArchetypePB` (detailed archetype information)
+- **GetActiveQuiz**: Retrieves the currently active quiz for users to take.
+  - **Input**: `GetActiveQuizInputPB` (empty input)
+  - **Output**: `QuizPB` (quiz details with questions)
+- **CheckQuestion**: Submits answers for a specific question in a quiz and checks them.
+  - **Input**: `CheckQuestionInputPB` (question number, answers, and quiz take ID)
+  - **Output**: `TakeQuizPB` (updated quiz take information)
+- **StartQuiz**: Initiates a new quiz session for a user.
+  - **Input**: `StartQuizInputPB` (quiz ID and user ID)
+  - **Output**: `TakeQuizPB` (quiz take information with start timestamp)
+- **FinishQuiz**: Completes a quiz session and provides results.
+  - **Input**: `FinishQuizInputPB` (quiz take ID)
+  - **Output**: `TakeQuizPB` (final quiz take information with results)
 
 ## Usage
 
 ### Exploring Archetypes and Modes
 
-Use the GraphQL API to query information about archetypes and their associated modes. Each mode includes a description, symbolic task, and sometimes astrological context to guide personal reflection.
+Use the gRPC API to query information about archetypes and their associated modes. Each mode includes a description, symbolic task, and sometimes astrological context to guide personal reflection.
 
 ### Taking a Quiz
 
-Interact with the quiz endpoint to retrieve questions and submit answers. The system will analyze responses to suggest potential archetypes that resonate with the user's identity patterns.
+Interact with the quiz endpoints to retrieve questions and submit answers. The system will analyze responses to suggest potential archetypes that resonate with the user's identity patterns.
 
 ## Contributing
 
-Contributions are welcome! If you'd like to contribute to the Archetype Project, please follow these steps:
+Contributions are welcome! If you'd like to contribute to the Archetype Microservice, please follow these steps:
 
 1. Fork the repository.
 2. Create a new branch for your feature or bug fix.
@@ -109,4 +124,4 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 For questions or feedback, please reach out to the project maintainer at [m.m.davaeiha@gmail.com] or open an issue on GitHub.
 
-Thank you for exploring the Archetype Project! Dive into the world of self-discovery and symbolic understanding.
+Thank you for exploring the Archetype Microservice! Dive into the world of self-discovery and symbolic understanding.

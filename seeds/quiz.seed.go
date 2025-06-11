@@ -4,23 +4,23 @@ import (
 	"context"
 	"time"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
 // GetQuizData returns the quiz structure with questions and archetypes
-func getQuizData() models.Quiz {
+func getQuizData() models.QuizBS {
 	now := time.Now()
 
 	// Define all questions with their answers
-	questions := []models.Question{
+	questions := []*models.QuestionBS{
 		{
 			Number: 1,
 			Title:  "Relational Invisibility",
 			Text:   "You're in a conversation with someone close to you, and suddenly, you feel emotionally invisible — like they can't fully see or feel you. What's your instinctive reaction (or wish)?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I ask them to mirror what I said back so I can check if I even exist in their eyes."},
 				{Number: 2, Text: "I mentally step out and start scanning for patterns in how they treat me vs others."},
 				{Number: 3, Text: "I adapted to the group energy — syncing with others to survive the disconnect."},
@@ -34,7 +34,7 @@ func getQuizData() models.Quiz {
 			Number: 2,
 			Title:  "Post-Masking Burnout",
 			Text:   "Think about the last time you came home from being social — masked, exhausted, unsure of who you were. What happened during your decompression?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I replayed how others reacted to me — needing to see myself through their eyes."},
 				{Number: 2, Text: "I mapped out what felt authentic vs. what felt like performance."},
 				{Number: 3, Text: "I re-entered familiar online spaces to co-regulate and re-anchor."},
@@ -48,7 +48,7 @@ func getQuizData() models.Quiz {
 			Number: 3,
 			Title:  "Moments of Deep Connection",
 			Text:   "Think of the last time you felt truly seen by someone — maybe they mirrored your inner world back to you, named something you couldn't, or just \"got\" you. What did you do next (or wish you could have done)?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I reflect back intensely — I want to show them I see them too."},
 				{Number: 2, Text: "I store the moment, decoding how it happened and what it means for me."},
 				{Number: 3, Text: "I wanted to share the experience with others — turn that resonance into something communal."},
@@ -62,7 +62,7 @@ func getQuizData() models.Quiz {
 			Number: 4,
 			Title:  "Self-Blur",
 			Text:   "Think back to a recent moment where your sense of identity felt blurry — you didn't quite know who you were. How did you respond?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I sought someone else's reflection — a person, a message, a conversation."},
 				{Number: 2, Text: "I started scanning for patterns — trying to make meaning."},
 				{Number: 3, Text: "I opened social feeds or forums — searching for shared language."},
@@ -76,7 +76,7 @@ func getQuizData() models.Quiz {
 			Number: 5,
 			Title:  "Emotional Triggering",
 			Text:   "The last time you were emotionally triggered — overwhelmed, reactive, flooded — how did you cope or express it?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I over-explained or over-shared to get someone to mirror understanding."},
 				{Number: 2, Text: "I retreated to mentally analyze every micro-detail of what happened."},
 				{Number: 3, Text: "I reached out to the collective — posting, venting, reading similar experiences."},
@@ -90,7 +90,7 @@ func getQuizData() models.Quiz {
 			Number: 6,
 			Title:  "Longing to Be Understood",
 			Text:   "Think about the most recent time you deeply wished someone could just understand what you were feeling or going through. How did that show up?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I tried to get them to reflect me accurately — with words or empathy."},
 				{Number: 2, Text: "I started constructing a narrative to explain it all — even to myself."},
 				{Number: 3, Text: "I searched for people or posts that already said what I couldn't."},
@@ -104,7 +104,7 @@ func getQuizData() models.Quiz {
 			Number: 7,
 			Title:  "Identity Shift",
 			Text:   "When did you last consciously try to reclaim, shape, or break from an identity label or self-perception? What did that moment look like?",
-			Answers: []*models.Answer{
+			Answers: []*models.AnswerBS{
 				{Number: 1, Text: "I needed others to witness or affirm it — to feel like it was real."},
 				{Number: 2, Text: "I broke it down like a system — what's true? what's performative?"},
 				{Number: 3, Text: "I tried to align it with something shared — something collective."},
@@ -116,7 +116,7 @@ func getQuizData() models.Quiz {
 		},
 	}
 
-	return models.Quiz{
+	return models.QuizBS{
 		ID:        primitive.NewObjectID(),
 		Questions: questions,
 		Version:   "1.0.0",
@@ -128,7 +128,7 @@ func getQuizData() models.Quiz {
 
 // SeedQuiz inserts the quiz data into MongoDB
 func seedQuiz(db *mongo.Database) error {
-	collection := db.Collection(types.QuizColl)
+	collection := db.Collection(config.QuizColl)
 
 	quiz := getQuizData()
 

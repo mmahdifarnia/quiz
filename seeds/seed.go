@@ -6,28 +6,21 @@ import (
 	"log"
 	"sync"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/database/config"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
+	mongoClient "github.com/visakm/mql"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 // ArchetypeNameToIDMap is a type that maps archetype names to their corresponding ObjectIDs
-type ArchetypeNameToIDMap map[models.ArchetypeName]primitive.ObjectID
+type ArchetypeNameToIDMap map[models.ArchetypeNameBS]primitive.ObjectID
 
 func Seed() {
 	// Load configuration
-	mongoDBURI, mongoDBName := config.LoadMongoDbConfig()
-
-	// Connect to database
-	client, err := mongo.Connect(context.Background(), options.Client().ApplyURI(mongoDBURI))
-	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
-	}
+	client := mongoClient.Connect()
 
 	defer client.Disconnect(context.Background())
-	db := client.Database(mongoDBName)
+	db := client.Database(config.MirrorMapDB)
 
 	// Run seed functions
 	// Create a channel to collect errors from goroutines

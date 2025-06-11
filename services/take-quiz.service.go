@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
+	"github.com/visakm/minio"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -20,17 +21,17 @@ type TakeQuizService struct {
 	PDFService        *PDFService
 }
 
-func NewTakeQuizService(db *mongo.Database, resultService *ResultService, fileService *FileService) *TakeQuizService {
+func NewTakeQuizService(db *mongo.Database, resultService *ResultService, fileService *minio.FileService) *TakeQuizService {
 
 	pdfService := NewPDFService(fileService)
 	return &TakeQuizService{
-		TakeQuizColl:  db.Collection(types.TakeQuizColl),
+		TakeQuizColl:  db.Collection(config.TakeQuizColl),
 		ResultService: resultService,
 		PDFService:    pdfService,
 	}
 }
 
-func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID) (*models.TakeQuiz, error) {
+func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID) (*models.TakeQuizBS, error) {
 	filter := bson.M{
 		"_id": takeQuizID,
 		"$or": []bson.M{
@@ -39,7 +40,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 		},
 	}
 
-	var takeQuiz models.TakeQuiz
+	var takeQuiz models.TakeQuizBS
 	err := s.TakeQuizColl.FindOne(ctx, filter).Decode(&takeQuiz)
 	if err != nil {
 		return nil, err
@@ -48,7 +49,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 	return &takeQuiz, nil
 }
 
-func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.CheckQuestionInput) (*models.TakeQuiz, error) {
+func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.AddOptionInput) (*models.TakeQuizBS, error) {
 
 	// Find existing TakeQuiz or create a new one
 	takeQuiz, err := s.GetTakeQuiz(ctx, input.TakeQuizID)
@@ -56,14 +57,14 @@ func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.Check
 		return nil, err
 	}
 
-	answers := make(types.Uint8KeyValue)
+	answers := make(map[uint8]uint8)
 
 	for _, answer := range input.Answers {
 		answers[answer.AnswerNo] = answer.Intensity
 	}
 
 	// Add the new answer
-	questionAnswer := types.Uint8Hash{
+	questionAnswer := models.Uint8Hash{
 		input.QuestionNo: answers,
 	}
 
@@ -107,13 +108,15 @@ func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.Check
 	return takeQuiz, nil
 }
 
-func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.StartQuizInput) (*models.TakeQuiz, error) {
+func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.CreateTakeQuizInput) (*models.TakeQuizBS, error) {
 
-	takeQuiz := &models.TakeQuiz{
+	takeQuiz := &models.TakeQuizBS{
 		UserID:    input.UserID,
 		QuizID:    input.QuizID,
 		StartedAt: time.Now(),
 	}
+
+	bson.Marshal(takeQuiz)
 
 	d, err := s.TakeQuizColl.InsertOne(ctx, takeQuiz)
 	if err != nil {
@@ -125,7 +128,7 @@ func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.StartQuiz
 	return takeQuiz, nil
 }
 
-func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQuizInput) (*models.TakeQuiz, error) {
+func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCompletedAtInput) (*models.TakeQuizBS, error) {
 	takeQuizID := input.TakeQuizID
 
 	filter := bson.M{
@@ -133,7 +136,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 	}
 
 	// Use FindOneAndUpdate instead of UpdateOne to get the updated document
-	var takeQuiz models.TakeQuiz
+	var takeQuiz models.TakeQuizBS
 	err := s.TakeQuizColl.FindOne(ctx, filter).Decode(&takeQuiz)
 	if err != nil {
 		return nil, err
@@ -153,7 +156,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 
 	// 2.Go routine to make pdf
 	fileCh := s.PDFService.generatePDF(ctx, takeQuiz.ID, completedAt.Unix(), modeChan, errCh)
-	var result *models.Result
+	var result *models.ResultBS
 	for {
 		select {
 		case err := <-errCh:
@@ -171,7 +174,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 			result.PrimaryMode != nil &&
 			result.SupportingMode != nil &&
 			result.ShadowMode != nil {
-			s.finalUpdate(ctx, filter, result)
+			s.updateResult(ctx, filter, result)
 			break
 		}
 	}
@@ -183,7 +186,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.FinishQu
 
 }
 
-func (s *TakeQuizService) finalUpdate(ctx context.Context, filter bson.M, result *models.Result) error {
+func (s *TakeQuizService) updateResult(ctx context.Context, filter bson.M, result *models.ResultBS) error {
 	update := bson.M{
 		"$set": bson.M{
 			"result": result,
@@ -196,7 +199,7 @@ func (s *TakeQuizService) finalUpdate(ctx context.Context, filter bson.M, result
 	return nil
 }
 
-func calculateIntensityMap(options types.Uint8Hash) (ArchetypeIntensityMap, error) {
+func calculateIntensityMap(options models.Uint8Hash) (ArchetypeIntensityMap, error) {
 	intensityMap := make(ArchetypeIntensityMap)
 	for _, answers := range options {
 		for positionNo, intensity := range answers {

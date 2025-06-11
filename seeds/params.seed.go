@@ -4,15 +4,16 @@ import (
 	"context"
 	"time"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
+
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
 func getParamsData() interface{} {
 	now := time.Now()
 
-	return models.QuizParams{
+	return models.QuizParamsBS{
 		IntensityMax:    10,
 		IntensityWeight: 1.2,
 		CountWeight:     1.1,
@@ -26,7 +27,7 @@ func getParamsData() interface{} {
 }
 
 func seedParams(db *mongo.Database) error {
-	collection := db.Collection(types.QuizParamsColl)
+	collection := db.Collection(config.QuizParamsColl)
 
 	params := getParamsData()
 	_, err := collection.InsertOne(context.TODO(), params)

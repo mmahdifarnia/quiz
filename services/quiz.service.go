@@ -3,8 +3,9 @@ package services
 import (
 	"context"
 
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
+	"github.com/visakm/minio"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -13,25 +14,25 @@ type QuizService struct {
 	QuizColl        *mongo.Collection
 	TakeQuizService *TakeQuizService
 	ScoreService    *ScoreService
-	FileService     *FileService
+	FileService     *minio.FileService
 }
 
-func NewQuizService(db *mongo.Database, fileService *FileService) *QuizService {
+func NewQuizService(db *mongo.Database, fileService *minio.FileService) *QuizService {
 	paramsService := NewQuizParamsService(db)
 	scoreService := NewScoreService(paramsService)
 	resultService := NewResultService(db, scoreService)
 	takeQuizService := NewTakeQuizService(db, resultService, fileService)
 
 	return &QuizService{
-		QuizColl:        db.Collection(types.QuizColl),
+		QuizColl:        db.Collection(config.QuizColl),
 		TakeQuizService: takeQuizService,
 		ScoreService:    scoreService,
 		FileService:     fileService,
 	}
 }
 
-func (s *QuizService) GetActiveQuiz(ctx context.Context) (*models.Quiz, error) {
-	quiz := &models.Quiz{}
+func (s *QuizService) GetActiveQuiz(ctx context.Context) (*models.QuizBS, error) {
+	quiz := &models.QuizBS{}
 	err := s.QuizColl.FindOne(ctx, bson.M{"active": true}).Decode(quiz)
 
 	if err != nil {

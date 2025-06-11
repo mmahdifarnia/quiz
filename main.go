@@ -2,30 +2,43 @@ package main
 
 import (
 	"log"
+	"net"
+	"os"
 
-	"github.com/gofiber/adaptor/v2"
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/visakm/archetype/graph/server"
-	"github.com/visakm/database"
+	"github.com/joho/godotenv"
+	"github.com/visakm/archetype/grpc/rpc"
+	"github.com/visakm/grpc/protobuf/archetype_pb"
+	grpcServer "github.com/visakm/grpc/server"
+	mongoClient "github.com/visakm/mql"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
+
+func init() {
+	err := godotenv.Load(".env")
+	if err != nil {
+		log.Fatal("Error loading archetype .env file")
+	}
+}
 
 func main() {
 
-	// Initialize Fiber app
-	app := fiber.New()
+	client := mongoClient.Connect()
 
-	// Add CORS middleware
-	app.Use(cors.New())
+	lisCh := make(chan net.Listener)
+	srvCh := make(chan *grpc.Server)
 
-	database.Connect()
+	serverAddr := os.Getenv("ARCHETYPE_GRPC_SERVER_ADDR")
 
-	srv, sndBox := server.Server()
-	// GraphQL endpoint
-	app.All("/graphql", adaptor.HTTPHandler(srv))
-	// Playground endpoint
-	app.All("/playground", adaptor.HTTPHandler(sndBox))
+	go grpcServer.Serve(serverAddr, lisCh, srvCh)
 
-	// Start server
-	log.Fatal(app.Listen(":3000"))
+	lis := <-lisCh
+	srv := <-srvCh
+
+	archetype_pb.RegisterArchetypeMicroServer(srv, rpc.NewArchetypeMicroServer(client))
+
+	reflection.Register(srv)
+
+	// Start gRPC server with Fiber app listener
+	srv.Serve(lis)
 }

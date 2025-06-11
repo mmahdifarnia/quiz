@@ -10,8 +10,9 @@ import (
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
-	"github.com/visakm/archetype/graph/models"
-	"github.com/visakm/archetype/types"
+	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/models"
+	"github.com/visakm/minio"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -45,10 +46,10 @@ type Content struct {
 }
 
 type PDFService struct {
-	fileService *FileService
+	fileService *minio.FileService
 }
 
-func NewPDFService(fileService *FileService) *PDFService {
+func NewPDFService(fileService *minio.FileService) *PDFService {
 	return &PDFService{
 		fileService: fileService,
 	}
@@ -58,12 +59,11 @@ func (s *PDFService) generatePDF(
 	ctx context.Context,
 	takeQuizID primitive.ObjectID,
 	currentTime int64,
-	modeCh <-chan *models.Mode,
+	modeCh <-chan *models.ModeBS,
 	errCh chan<- error,
-) <-chan *models.File {
-	fmt.Println("generating PDF")
+) <-chan *minio.FileBS {
 	layoutCh := make(chan PDFLayout)
-	fileCh := make(chan *models.File)
+	fileCh := make(chan *minio.FileBS)
 	objectName := fmt.Sprintf("result_%d.pdf", currentTime)
 	// Get absolute path for tmp directory
 	tmpDir, err := filepath.Abs("./tmp")
@@ -82,7 +82,7 @@ func (s *PDFService) generatePDF(
 	return fileCh
 }
 
-func (s *PDFService) setLayout(modeCh <-chan *models.Mode, layoutCh chan<- PDFLayout) {
+func (s *PDFService) setLayout(modeCh <-chan *models.ModeBS, layoutCh chan<- PDFLayout) {
 	defer close(layoutCh)
 
 	// Create default PDF layout
@@ -169,7 +169,7 @@ func (s *PDFService) handleFile(
 	tmpDir string,
 	objectName string,
 	layoutCh <-chan PDFLayout,
-	fileCh chan<- *models.File,
+	fileCh chan<- *minio.FileBS,
 	errCh chan<- error,
 ) {
 	layout := <-layoutCh
@@ -199,7 +199,7 @@ func (s *PDFService) handleFile(
 		ctx,
 		objectName,
 		outputPath,
-		types.MINIO_QUIZ_RESULT_BUCKET,
+		config.MINIO_QUIZ_RESULT_BUCKET,
 		map[string]string{
 			"type":         "quiz_result",
 			"take_quiz_id": takeQuizID.Hex(),
@@ -208,8 +208,8 @@ func (s *PDFService) handleFile(
 	if err != nil {
 		errCh <- fmt.Errorf("error uploading PDF: %v", err)
 	}
-	fileCh <- &models.File{
-		Filepath:  fmt.Sprintf("%s/%s", types.MINIO_QUIZ_RESULT_BUCKET, objectName),
+	fileCh <- &minio.FileBS{
+		Filepath:  fmt.Sprintf("%s/%s", config.MINIO_QUIZ_RESULT_BUCKET, objectName),
 		CreatedAt: time.Now(),
 	}
 }
