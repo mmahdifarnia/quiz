@@ -1,11 +1,9 @@
 package main
 
 import (
-	"log"
 	"net"
-	"os"
 
-	"github.com/joho/godotenv"
+	"github.com/visakm/archetype/config"
 	"github.com/visakm/archetype/grpc/rpc"
 	"github.com/visakm/grpc/protobuf/archetype_pb"
 	grpcServer "github.com/visakm/grpc/server"
@@ -15,10 +13,7 @@ import (
 )
 
 func init() {
-	err := godotenv.Load(".env")
-	if err != nil {
-		log.Fatal("Error loading archetype .env file")
-	}
+	config.InitializeEnviroment()
 }
 
 func main() {
@@ -28,9 +23,7 @@ func main() {
 	lisCh := make(chan net.Listener)
 	srvCh := make(chan *grpc.Server)
 
-	serverAddr := os.Getenv("ARCHETYPE_GRPC_SERVER_ADDR")
-
-	go grpcServer.Serve(serverAddr, lisCh, srvCh)
+	go grpcServer.Serve(config.APP_CONFIG.GRPC_ARCHETYPE_SERVER_ADDR, lisCh, srvCh)
 
 	lis := <-lisCh
 	srv := <-srvCh

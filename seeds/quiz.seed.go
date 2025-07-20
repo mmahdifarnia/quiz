@@ -128,7 +128,7 @@ func getQuizData() models.QuizBS {
 
 // SeedQuiz inserts the quiz data into MongoDB
 func seedQuiz(db *mongo.Database) error {
-	collection := db.Collection(config.QuizColl)
+	collection := db.Collection(config.APP_CONFIG.MONGO_QUIZ_COLL)
 
 	quiz := getQuizData()
 

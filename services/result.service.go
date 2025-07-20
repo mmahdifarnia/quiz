@@ -19,9 +19,9 @@ type ResultService struct {
 
 func NewResultService(db *mongo.Database, scoreService *ScoreService) *ResultService {
 	return &ResultService{
-		TakeQuizColl:  db.Collection(config.TakeQuizColl),
-		ArchetypeColl: db.Collection(config.ArchetypeColl),
-		ModeColl:      db.Collection(config.ModeColl),
+		TakeQuizColl:  db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
+		ArchetypeColl: db.Collection(config.APP_CONFIG.MONGO_ARCHETYPE_COLL),
+		ModeColl:      db.Collection(config.APP_CONFIG.MONGO_MODE_COLL),
 		ScoreService:  scoreService,
 	}
 }
@@ -79,7 +79,7 @@ func (s *ResultService) MakeResult(
 		},
 		bson.D{
 			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.ModeColl},
+				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
 				{Key: "localField", Value: "_id"},
 				{Key: "foreignField", Value: "archetype_id"},
 				{Key: "let", Value: bson.D{

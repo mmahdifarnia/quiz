@@ -25,7 +25,7 @@ func NewTakeQuizService(db *mongo.Database, resultService *ResultService, fileSe
 
 	pdfService := NewPDFService(fileService)
 	return &TakeQuizService{
-		TakeQuizColl:  db.Collection(config.TakeQuizColl),
+		TakeQuizColl:  db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
 		ResultService: resultService,
 		PDFService:    pdfService,
 	}

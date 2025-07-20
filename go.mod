@@ -11,6 +11,7 @@ replace github.com/visakm/grpc => ../grpc
 require (
 	github.com/99designs/gqlgen v0.17.74
 	github.com/joho/godotenv v1.5.1
+	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/pdfcpu/pdfcpu v0.11.0
 	github.com/visakm/grpc v0.0.0-00010101000000-000000000000
 	github.com/visakm/minio v0.0.0-00010101000000-000000000000

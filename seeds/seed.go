@@ -20,7 +20,7 @@ func Seed() {
 	client := mongoClient.Connect()
 
 	defer client.Disconnect(context.Background())
-	db := client.Database(config.MirrorMapDB)
+	db := client.Database(config.APP_CONFIG.MONGO_MIRROR_MAP_DB)
 
 	// Run seed functions
 	// Create a channel to collect errors from goroutines

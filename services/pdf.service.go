@@ -199,7 +199,7 @@ func (s *PDFService) handleFile(
 		ctx,
 		objectName,
 		outputPath,
-		config.MINIO_QUIZ_RESULT_BUCKET,
+		config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET,
 		map[string]string{
 			"type":         "quiz_result",
 			"take_quiz_id": takeQuizID.Hex(),
@@ -209,7 +209,7 @@ func (s *PDFService) handleFile(
 		errCh <- fmt.Errorf("error uploading PDF: %v", err)
 	}
 	fileCh <- &minio.FileBS{
-		Filepath:  fmt.Sprintf("%s/%s", config.MINIO_QUIZ_RESULT_BUCKET, objectName),
+		Filepath:  fmt.Sprintf("%s/%s", config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET, objectName),
 		CreatedAt: time.Now(),
 	}
 }

@@ -27,7 +27,7 @@ func getParamsData() interface{} {
 }
 
 func seedParams(db *mongo.Database) error {
-	collection := db.Collection(config.QuizParamsColl)
+	collection := db.Collection(config.APP_CONFIG.MONGO_QUIZ_PARAMS_COLL)
 
 	params := getParamsData()
 	_, err := collection.InsertOne(context.TODO(), params)

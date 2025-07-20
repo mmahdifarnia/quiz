@@ -24,7 +24,7 @@ func NewQuizService(db *mongo.Database, fileService *minio.FileService) *QuizSer
 	takeQuizService := NewTakeQuizService(db, resultService, fileService)
 
 	return &QuizService{
-		QuizColl:        db.Collection(config.QuizColl),
+		QuizColl:        db.Collection(config.APP_CONFIG.MONGO_QUIZ_COLL),
 		TakeQuizService: takeQuizService,
 		ScoreService:    scoreService,
 		FileService:     fileService,

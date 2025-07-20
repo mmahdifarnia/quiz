@@ -19,7 +19,7 @@ type ArchetypeService struct {
 // NewArchetypeService creates a new ArchetypeService with the given MongoDB collection.
 func NewArchetypeService(db *mongo.Database) *ArchetypeService {
 	return &ArchetypeService{
-		Coll: db.Collection(config.ArchetypeColl),
+		Coll: db.Collection(config.APP_CONFIG.MONGO_ARCHETYPE_COLL),
 	}
 }
 
