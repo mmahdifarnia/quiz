@@ -18,12 +18,12 @@ type archetypeMicroServer struct {
 
 func NewArchetypeMicroServer(client *mongo.Client) *archetypeMicroServer {
 	db := client.Database(config.APP_CONFIG.MONGO_MIRROR_MAP_DB)
-	fileService, err := minio.NewFileService(config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET)
+	minioService, err := minio.NewMinioService(config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET)
 	if err != nil {
 		log.Fatalf("Failed to create file service: %v", err)
 	}
 	return &archetypeMicroServer{
 		ArchetypeService: services.NewArchetypeService(db),
-		QuizService:      services.NewQuizService(db, fileService),
+		QuizService:      services.NewQuizService(db, minioService),
 	}
 }

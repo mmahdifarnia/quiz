@@ -14,20 +14,20 @@ type QuizService struct {
 	QuizColl        *mongo.Collection
 	TakeQuizService *TakeQuizService
 	ScoreService    *ScoreService
-	FileService     *minio.FileService
+	MinioService    *minio.MinioService
 }
 
-func NewQuizService(db *mongo.Database, fileService *minio.FileService) *QuizService {
+func NewQuizService(db *mongo.Database, minioService *minio.MinioService) *QuizService {
 	paramsService := NewQuizParamsService(db)
 	scoreService := NewScoreService(paramsService)
 	resultService := NewResultService(db, scoreService)
-	takeQuizService := NewTakeQuizService(db, resultService, fileService)
+	takeQuizService := NewTakeQuizService(db, resultService, minioService)
 
 	return &QuizService{
 		QuizColl:        db.Collection(config.APP_CONFIG.MONGO_QUIZ_COLL),
 		TakeQuizService: takeQuizService,
 		ScoreService:    scoreService,
-		FileService:     fileService,
+		MinioService:    minioService,
 	}
 }
 

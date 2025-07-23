@@ -21,9 +21,9 @@ type TakeQuizService struct {
 	PDFService        *PDFService
 }
 
-func NewTakeQuizService(db *mongo.Database, resultService *ResultService, fileService *minio.FileService) *TakeQuizService {
+func NewTakeQuizService(db *mongo.Database, resultService *ResultService, minioService *minio.MinioService) *TakeQuizService {
 
-	pdfService := NewPDFService(fileService)
+	pdfService := NewPDFService(minioService)
 	return &TakeQuizService{
 		TakeQuizColl:  db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
 		ResultService: resultService,
@@ -155,7 +155,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCo
 	modeChan, modeResultCh := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID, errCh)
 
 	// 2.Go routine to make pdf
-	fileCh := s.PDFService.generatePDF(ctx, takeQuiz.ID, completedAt.Unix(), modeChan, errCh)
+	fileCh := s.PDFService.MergePDF(ctx, takeQuiz.ID, completedAt.Unix(), modeChan, errCh)
 	var result *models.ResultBS
 	for {
 		select {
