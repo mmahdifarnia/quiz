@@ -185,7 +185,7 @@ func (s *PDFService) MergePDF(
 		}
 
 		fileCh <- &minio.FileBS{
-			Filepath:  fmt.Sprintf("%s/%s", config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET, objectName),
+			Filepath:  objectName,
 			CreatedAt: time.Now(),
 			Metadata:  metadata,
 		}

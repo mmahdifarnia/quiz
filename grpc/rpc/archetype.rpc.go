@@ -68,3 +68,15 @@ func (s *archetypeMicroServer) GetArchetype(ctx context.Context, in *archetype_p
 
 	return archetypePB, nil
 }
+
+func (s *archetypeMicroServer) DownloadResult(ctx context.Context, in *archetype_pb.DownloadResultInputPB) (*archetype_pb.ResultURLPB, error) {
+	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
+	if err != nil {
+		return nil, err
+	}
+	takeQuizURL, err := s.QuizService.TakeQuizService.DownloadResult(ctx, takeQuizID)
+	if err != nil {
+		return nil, err
+	}
+	return &archetype_pb.ResultURLPB{Url: takeQuizURL}, nil
+}

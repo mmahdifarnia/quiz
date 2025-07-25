@@ -199,6 +199,18 @@ func (s *TakeQuizService) updateResult(ctx context.Context, filter bson.M, resul
 	return nil
 }
 
+func (s *TakeQuizService) DownloadResult(ctx context.Context, takeQuizID primitive.ObjectID) (string, error) {
+	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID)
+	if err != nil {
+		return "", err
+	}
+	takeQuizURL, err := s.PDFService.minioService.GetFileURL(ctx, takeQuiz.Result.PDF.Filepath, config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET)
+	if err != nil {
+		return "", err
+	}
+	return takeQuizURL, nil
+}
+
 func calculateIntensityMap(options models.Uint8Hash) (ArchetypeIntensityMap, error) {
 	intensityMap := make(ArchetypeIntensityMap)
 	for _, answers := range options {

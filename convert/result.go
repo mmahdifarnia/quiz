@@ -7,6 +7,10 @@ import (
 )
 
 func convertModeBSToPB(mode *models.ModeBS, modeType archetype_pb.ModeTypePB, modesChan chan<- *archetype_pb.ModePB) {
+	if mode == nil {
+		return
+	}
+
 	var modeTypePB archetype_pb.ModeTypePB
 
 	switch mode.Type {
@@ -17,7 +21,7 @@ func convertModeBSToPB(mode *models.ModeBS, modeType archetype_pb.ModeTypePB, mo
 	case models.ModeTypeShadow:
 		modeTypePB = archetype_pb.ModeTypePB_MODE_TYPE_SHADOW
 	default:
-		modeTypePB = archetype_pb.ModeTypePB_MODE_TYPE_UNSPECIFIED
+		modeTypePB = modeType // Use the passed modeType as fallback
 	}
 
 	modePB := &archetype_pb.ModePB{
@@ -58,11 +62,17 @@ func ConvertResultBSToPB(result *models.ResultBS) *archetype_pb.ResultPB {
 
 	modesPB := make(map[archetype_pb.ModeTypePB]*archetype_pb.ModePB)
 
-	for len(modesPB) < 3 {
-		select {
-		case modePB := <-modesChan:
-			modesPB[modePB.Type] = modePB
+	// Count non-nil modes
+	expectedModes := 0
+	for _, modeBS := range modesBS {
+		if modeBS != nil {
+			expectedModes++
 		}
+	}
+
+	for len(modesPB) < expectedModes {
+		modePB := <-modesChan
+		modesPB[modePB.Type] = modePB
 	}
 
 	return &archetype_pb.ResultPB{
