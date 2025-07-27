@@ -51,7 +51,7 @@ type TakeQuizBS struct {
 	Options     Uint8Hash          `bson:"options"`
 	StartedAt   time.Time          `bson:"started_at"`
 	CompletedAt time.Time          `bson:"completed_at,omitempty"`
-	Result      *ResultBS          `bson:"result,omitempty,omitzero"`
+	Result      *ResultBS          `bson:"result,omitempty"`
 }
 type AddOptionInput struct {
 	QuestionNo uint8              `json:"question_no"`

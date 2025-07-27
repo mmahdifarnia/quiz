@@ -28,7 +28,7 @@ type ModeBS struct {
 	SymbolicTask string             `bson:"symbolic_task"`
 	Astrology    string             `bson:"astrology,omitempty"`
 	Description  string             `bson:"description"`
-	Archetype    *ShortArchetypeBS  `bson:"archetype"`
+	Archetype    *ShortArchetypeBS  `bson:"archetype,omitempty"`
 	CreatedAt    time.Time          `bson:"created_at"`
 	UpdatedAt    time.Time          `bson:"updated_at"`
 }
