@@ -32,21 +32,136 @@ func NewTakeQuizService(db *mongo.Database, resultService *ResultService, minioS
 }
 
 func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID) (*models.TakeQuizBS, error) {
-	filter := bson.M{
-		"_id": takeQuizID,
-		"$or": []bson.M{
-			{"completedAt": nil},
-			{"completedAt": primitive.DateTime(0)},
+
+	pipeline := mongo.Pipeline{
+		bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: takeQuizID}}}},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+				{Key: "localField", Value: "result.primary_mode_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "primary_mode"},
+			},
+			},
+		},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+				{Key: "localField", Value: "result.supporting_mode_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "supporting_mode"},
+			},
+			},
+		},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+				{Key: "localField", Value: "result.shadow_mode_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "shadow_mode"},
+			},
+			},
+		},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_mode"}}}},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_mode"}}}},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_mode"}}}},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+				{Key: "localField", Value: "primary_mode.archetype_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "primary_archetype"},
+			},
+			},
+		},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+				{Key: "localField", Value: "supporting_mode.archetype_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "supporting_archetype"},
+			},
+			},
+		},
+		bson.D{
+			{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+				{Key: "localField", Value: "shadow_mode.archetype_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "shadow_archetype"},
+			},
+			},
+		},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_archetype"}}}},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_archetype"}}}},
+		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_archetype"}}}},
+		bson.D{
+			{Key: "$replaceRoot", Value: bson.D{
+				{Key: "newRoot", Value: bson.D{
+					{Key: "_id", Value: "$_id"},
+					{Key: "quiz_id", Value: "$quiz_id"},
+					{Key: "user_id", Value: "$user_id"},
+					{Key: "options", Value: "$options"},
+					{Key: "started_at", Value: "$started_at"},
+					{Key: "completed_at", Value: "$completed_at"},
+					{Key: "result", Value: bson.D{
+						{Key: "primary_mode", Value: bson.D{
+							{Key: "_id", Value: "$primary_mode._id"},
+							{Key: "type", Value: "$primary_mode.type"},
+							{Key: "archetype", Value: bson.D{
+								{Key: "_id", Value: "$primary_archetype._id"},
+								{Key: "name", Value: "$primary_archetype.name"},
+								{Key: "mantra", Value: "$primary_archetype.mantra"},
+							},
+							},
+						},
+						},
+						{Key: "supporting_mode", Value: bson.D{
+							{Key: "_id", Value: "$supporting_mode._id"},
+							{Key: "type", Value: "$supporting_mode.type"},
+							{Key: "archetype", Value: bson.D{
+								{Key: "_id", Value: "$supporting_archetype._id"},
+								{Key: "name", Value: "$supporting_archetype.name"},
+								{Key: "mantra", Value: "$supporting_archetype.mantra"},
+							},
+							},
+						},
+						},
+						{Key: "shadow_mode", Value: bson.D{
+							{Key: "_id", Value: "$shadow_mode._id"},
+							{Key: "type", Value: "$shadow_mode.type"},
+							{Key: "archetype", Value: bson.D{
+								{Key: "_id", Value: "$shadow_archetype._id"},
+								{Key: "name", Value: "$shadow_archetype.name"},
+								{Key: "mantra", Value: "$shadow_archetype.mantra"},
+							},
+							},
+						},
+						},
+						{Key: "pdf", Value: "$result.pdf"},
+					},
+					},
+				},
+				},
+			},
+			},
 		},
 	}
 
-	var takeQuiz models.TakeQuizBS
-	err := s.TakeQuizColl.FindOne(ctx, filter).Decode(&takeQuiz)
+	cursor, err := s.TakeQuizColl.Aggregate(ctx, pipeline)
 	if err != nil {
+
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var aggregationResult []models.TakeQuizBS
+
+	if err := cursor.All(ctx, &aggregationResult); err != nil {
 		return nil, err
 	}
 
-	return &takeQuiz, nil
+	return &aggregationResult[0], nil
 }
 
 func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.AddOptionInput) (*models.TakeQuizBS, error) {
@@ -101,9 +216,19 @@ func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.AddOp
 	if err != nil {
 		return nil, err
 	}
+	takeQuiz.Options = questionAnswer
+	// Check if we have 7 options to determine if the quiz should be finished
+	if len(questionAnswer) >= 7 {
+		// Auto-finish the quiz if all 7 questions have been answered
+		finishedTakeQuiz, err := s.FinishQuiz(ctx, takeQuiz)
+		if err != nil {
+			return nil, err
+		}
+
+		return finishedTakeQuiz, nil
+	}
 
 	// Update the options field in the takeQuiz object to reflect the changes
-	takeQuiz.Options = questionAnswer
 
 	return takeQuiz, nil
 }
@@ -128,19 +253,7 @@ func (s *TakeQuizService) StartQuiz(ctx context.Context, input *models.CreateTak
 	return takeQuiz, nil
 }
 
-func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCompletedAtInput) (*models.TakeQuizBS, error) {
-	takeQuizID := input.TakeQuizID
-
-	filter := bson.M{
-		"_id": takeQuizID,
-	}
-
-	// Use FindOneAndUpdate instead of UpdateOne to get the updated document
-	var takeQuiz models.TakeQuizBS
-	err := s.TakeQuizColl.FindOne(ctx, filter).Decode(&takeQuiz)
-	if err != nil {
-		return nil, err
-	}
+func (s *TakeQuizService) FinishQuiz(ctx context.Context, takeQuiz *models.TakeQuizBS) (*models.TakeQuizBS, error) {
 
 	intensityMap, err := calculateIntensityMap(takeQuiz.Options)
 	if err != nil {
@@ -152,7 +265,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCo
 	completedAt := time.Now()
 	// make results here
 	//1.Go routine to make result
-	modeChan, modeResultCh := s.ResultService.MakeResult(ctx, intensityMap, takeQuizID, errCh)
+	modeChan, modeResultCh := s.ResultService.MakeResult(ctx, intensityMap, takeQuiz.ID, errCh)
 
 	// 2.Go routine to make pdf
 	fileCh := s.PDFService.MergePDF(ctx, takeQuiz.ID, completedAt.Unix(), modeChan, errCh)
@@ -174,7 +287,9 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCo
 			result.PrimaryMode != nil &&
 			result.SupportingMode != nil &&
 			result.ShadowMode != nil {
-			s.updateResult(ctx, filter, result)
+			s.updateResult(ctx, bson.M{
+				"_id": takeQuiz.ID,
+			}, result)
 			break
 		}
 	}
@@ -182,7 +297,7 @@ func (s *TakeQuizService) FinishQuiz(ctx context.Context, input *models.UpdateCo
 	takeQuiz.Result = result
 	takeQuiz.CompletedAt = completedAt
 
-	return &takeQuiz, nil
+	return takeQuiz, nil
 
 }
 

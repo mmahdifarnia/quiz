@@ -7,7 +7,7 @@ import (
 	"github.com/visakm/archetype/grpc/rpc"
 	"github.com/visakm/grpc/protobuf/archetype_pb"
 	grpcServer "github.com/visakm/grpc/server"
-	mongoClient "github.com/visakm/mql"
+	mongoClient "github.com/visakm/mongodb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )

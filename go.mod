@@ -2,7 +2,7 @@ module github.com/visakm/archetype
 
 go 1.24.3
 
-replace github.com/visakm/mql => ../mql
+replace github.com/visakm/mongodb => ../mongodb
 
 replace github.com/visakm/minio => ../minio
 
@@ -14,7 +14,7 @@ require (
 	github.com/pdfcpu/pdfcpu v0.11.0
 	github.com/visakm/grpc v0.0.0-00010101000000-000000000000
 	github.com/visakm/minio v0.0.0-00010101000000-000000000000
-	github.com/visakm/mql v0.0.0-00010101000000-000000000000
+	github.com/visakm/mongodb v0.0.0-00010101000000-000000000000
 	go.mongodb.org/mongo-driver v1.17.4
 	golang.org/x/exp v0.0.0-20250531010427-b6e5de432a8b
 	google.golang.org/grpc v1.73.0

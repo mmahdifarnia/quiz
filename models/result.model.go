@@ -14,10 +14,10 @@ type ResultBS struct {
 	Scores           []*ScoreBS         `bson:"scores,omitempty"`
 	ParamsID         primitive.ObjectID `bson:"params_id"`
 	PrimaryModeID    primitive.ObjectID `bson:"primary_mode_id"`
-	PrimaryMode      *ModeBS            `bson:"-"`
+	PrimaryMode      *ModeBS            `bson:"primary_mode,omitempty"`
 	SupportingModeID primitive.ObjectID `bson:"supporting_mode_id"`
-	SupportingMode   *ModeBS            `bson:"-"`
+	SupportingMode   *ModeBS            `bson:"supporting_mode,omitempty"`
 	ShadowModeID     primitive.ObjectID `bson:"shadow_mode_id"`
-	ShadowMode       *ModeBS            `bson:"-"`
+	ShadowMode       *ModeBS            `bson:"shadow_mode,omitempty"`
 	PDF              *minio.FileBS      `bson:"pdf"`
 }

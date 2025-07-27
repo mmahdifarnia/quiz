@@ -47,7 +47,6 @@ func convertModeBSToPB(mode *models.ModeBS, modeType archetype_pb.ModeTypePB, mo
 }
 
 func ConvertResultBSToPB(result *models.ResultBS) *archetype_pb.ResultPB {
-
 	modesChan := make(chan *archetype_pb.ModePB, 3)
 
 	modesBS := make(map[archetype_pb.ModeTypePB]*models.ModeBS)
@@ -76,7 +75,6 @@ func ConvertResultBSToPB(result *models.ResultBS) *archetype_pb.ResultPB {
 	}
 
 	return &archetype_pb.ResultPB{
-
 		PrimaryMode:    modesPB[archetype_pb.ModeTypePB_MODE_TYPE_PRIMARY],
 		SupportingMode: modesPB[archetype_pb.ModeTypePB_MODE_TYPE_SUPPORTING],
 		ShadowMode:     modesPB[archetype_pb.ModeTypePB_MODE_TYPE_SHADOW],

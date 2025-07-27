@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"log"
 
 	"github.com/visakm/archetype/convert"
 	"github.com/visakm/archetype/models"
@@ -39,16 +38,16 @@ func (s *archetypeMicroServer) GetTakeQuiz(ctx context.Context, in *archetype_pb
 
 	takeQuizBS, err := s.QuizService.TakeQuizService.GetTakeQuiz(ctx, takeQuizID)
 
+	if err != nil {
+		return nil, err
+	}
+
 	var resultPB *archetype_pb.ResultPB
 
 	if takeQuizBS.Result == nil {
 		resultPB = &archetype_pb.ResultPB{}
 	} else {
 		resultPB = convert.ConvertResultBSToPB(takeQuizBS.Result)
-	}
-
-	if err != nil {
-		return nil, err
 	}
 
 	return &archetype_pb.TakeQuizPB{
@@ -79,16 +78,14 @@ func (s *archetypeMicroServer) CheckQuestion(ctx context.Context, in *archetype_
 		return nil, err
 	}
 
-	log.Println("TakeQuizBS", convert.ConvertOptionsBSToPB(TakeQuizBS.Options))
-
 	return &archetype_pb.TakeQuizPB{
 		Id:          TakeQuizBS.ID.Hex(),
 		QuizId:      TakeQuizBS.QuizID.Hex(),
 		UserId:      TakeQuizBS.UserID.Hex(),
 		Options:     convert.ConvertOptionsBSToPB(TakeQuizBS.Options),
 		StartedAt:   timestamppb.New(TakeQuizBS.StartedAt),
-		CompletedAt: nil,
-		Result:      nil,
+		CompletedAt: timestamppb.New(TakeQuizBS.CompletedAt),
+		Result:      convert.ConvertResultBSToPB(TakeQuizBS.Result),
 	}, nil
 }
 
@@ -122,28 +119,28 @@ func (s *archetypeMicroServer) StartQuiz(ctx context.Context, in *archetype_pb.S
 	}, nil
 }
 
-func (s *archetypeMicroServer) FinishQuiz(ctx context.Context, in *archetype_pb.FinishQuizInputPB) (*archetype_pb.TakeQuizPB, error) {
-	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
-	if err != nil {
-		return nil, err
-	}
+// func (s *archetypeMicroServer) FinishQuiz(ctx context.Context, in *archetype_pb.FinishQuizInputPB) (*archetype_pb.TakeQuizPB, error) {
+// 	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
+// 	if err != nil {
+// 		return nil, err
+// 	}
 
-	takeQuizBS, err := s.QuizService.TakeQuizService.FinishQuiz(ctx, &models.UpdateCompletedAtInput{
-		TakeQuizID: takeQuizID,
-	})
+// 	takeQuizBS, err := s.QuizService.TakeQuizService.FinishQuiz(ctx, &models.UpdateCompletedAtInput{
+// 		TakeQuizID: takeQuizID,
+// 	})
 
-	if err != nil {
-		log.Println("err", err)
-		return nil, err
-	}
+// 	if err != nil {
+// 		log.Println("err", err)
+// 		return nil, err
+// 	}
 
-	return &archetype_pb.TakeQuizPB{
-		Id:          takeQuizBS.ID.Hex(),
-		QuizId:      takeQuizBS.QuizID.Hex(),
-		UserId:      takeQuizBS.UserID.Hex(),
-		Options:     convert.ConvertOptionsBSToPB(takeQuizBS.Options),
-		StartedAt:   timestamppb.New(takeQuizBS.StartedAt),
-		CompletedAt: timestamppb.New(takeQuizBS.CompletedAt),
-		Result:      convert.ConvertResultBSToPB(takeQuizBS.Result),
-	}, nil
-}
+// 	return &archetype_pb.TakeQuizPB{
+// 		Id:          takeQuizBS.ID.Hex(),
+// 		QuizId:      takeQuizBS.QuizID.Hex(),
+// 		UserId:      takeQuizBS.UserID.Hex(),
+// 		Options:     convert.ConvertOptionsBSToPB(takeQuizBS.Options),
+// 		StartedAt:   timestamppb.New(takeQuizBS.StartedAt),
+// 		CompletedAt: timestamppb.New(takeQuizBS.CompletedAt),
+// 		Result:      convert.ConvertResultBSToPB(takeQuizBS.Result),
+// 	}, nil
+// }
