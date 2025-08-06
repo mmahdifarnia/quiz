@@ -119,28 +119,29 @@ func (s *archetypeMicroServer) StartQuiz(ctx context.Context, in *archetype_pb.S
 	}, nil
 }
 
-// func (s *archetypeMicroServer) FinishQuiz(ctx context.Context, in *archetype_pb.FinishQuizInputPB) (*archetype_pb.TakeQuizPB, error) {
-// 	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
-// 	if err != nil {
-// 		return nil, err
-// 	}
+func (s *archetypeMicroServer) DownloadResult(ctx context.Context, in *archetype_pb.DownloadResultInputPB) (*archetype_pb.ResultURLPB, error) {
+	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
+	if err != nil {
+		return nil, err
+	}
+	takeQuizURL, err := s.QuizService.TakeQuizService.DownloadResult(ctx, takeQuizID)
+	if err != nil {
+		return nil, err
+	}
+	return &archetype_pb.ResultURLPB{Url: takeQuizURL}, nil
+}
 
-// 	takeQuizBS, err := s.QuizService.TakeQuizService.FinishQuiz(ctx, &models.UpdateCompletedAtInput{
-// 		TakeQuizID: takeQuizID,
-// 	})
+func (s *archetypeMicroServer) EmailResult(ctx context.Context, in *archetype_pb.EmailResultInputPB) (*archetype_pb.BooleanPB, error) {
 
-// 	if err != nil {
-// 		log.Println("err", err)
-// 		return nil, err
-// 	}
+	takeQuizID, err := primitive.ObjectIDFromHex(in.GetTakeQuizId())
+	if err != nil {
+		return nil, err
+	}
 
-// 	return &archetype_pb.TakeQuizPB{
-// 		Id:          takeQuizBS.ID.Hex(),
-// 		QuizId:      takeQuizBS.QuizID.Hex(),
-// 		UserId:      takeQuizBS.UserID.Hex(),
-// 		Options:     convert.ConvertOptionsBSToPB(takeQuizBS.Options),
-// 		StartedAt:   timestamppb.New(takeQuizBS.StartedAt),
-// 		CompletedAt: timestamppb.New(takeQuizBS.CompletedAt),
-// 		Result:      convert.ConvertResultBSToPB(takeQuizBS.Result),
-// 	}, nil
-// }
+	success, err := s.QuizService.TakeQuizService.EmailResult(ctx, takeQuizID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &archetype_pb.BooleanPB{Success: success}, nil
+}

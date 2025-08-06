@@ -8,7 +8,7 @@ import (
 
 	"github.com/visakm/archetype/config"
 	"github.com/visakm/archetype/models"
-	mongoClient "github.com/visakm/mql"
+	mongoClient "github.com/visakm/mongodb"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
