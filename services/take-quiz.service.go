@@ -3,11 +3,16 @@ package services
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
+	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/visakm/archetype/config"
+	"github.com/visakm/archetype/grpc/stub"
 	"github.com/visakm/archetype/models"
+	"github.com/visakm/grpc/protobuf/aaa_pb"
 	"github.com/visakm/minio"
+	"github.com/visakm/rabbitmq"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -19,16 +24,51 @@ type TakeQuizService struct {
 	QuizParamsService *QuizParamsService
 	ResultService     *ResultService
 	PDFService        *PDFService
+	Channel           *amqp.Channel
+	EmailQueue        *amqp.Queue
+	ArchetypeStubs    *stub.ArchetypeStubs
 }
 
 func NewTakeQuizService(db *mongo.Database, resultService *ResultService, minioService *minio.MinioService) *TakeQuizService {
+	ch, err := rabbitmq.ConnectChannel(config.APP_CONFIG.RABBITMQ_URL)
+	if err != nil {
+		log.Fatalf("Failed to create channel: %v", err)
+	}
+
+	emailQueue, err := rabbitmq.NewQueueIfNotExists(ch, rabbitmq.QueueConfig{
+		Name:       "quiz_result",
+		Durable:    true,
+		AutoDelete: false,
+		Exclusive:  false,
+		NoWait:     false,
+		Args:       nil,
+	})
+	if err != nil {
+		log.Fatalf("Failed to create queue: %v", err)
+	}
+
+	archetypeStubs := stub.NewArchetypeStubs()
 
 	pdfService := NewPDFService(minioService)
 	return &TakeQuizService{
-		TakeQuizColl:  db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
-		ResultService: resultService,
-		PDFService:    pdfService,
+		TakeQuizColl:   db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
+		ResultService:  resultService,
+		PDFService:     pdfService,
+		Channel:        ch,
+		EmailQueue:     emailQueue,
+		ArchetypeStubs: archetypeStubs,
 	}
+}
+
+func calculateIntensityMap(options models.Uint8Hash) (ArchetypeIntensityMap, error) {
+	intensityMap := make(ArchetypeIntensityMap)
+	for _, answers := range options {
+		for positionNo, intensity := range answers {
+			intensityMap[models.PositionToArchetype[positionNo]] = append(intensityMap[models.PositionToArchetype[positionNo]], intensity)
+		}
+	}
+
+	return intensityMap, nil
 }
 
 func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID) (*models.TakeQuizBS, error) {
@@ -326,13 +366,29 @@ func (s *TakeQuizService) DownloadResult(ctx context.Context, takeQuizID primiti
 	return takeQuizURL, nil
 }
 
-func calculateIntensityMap(options models.Uint8Hash) (ArchetypeIntensityMap, error) {
-	intensityMap := make(ArchetypeIntensityMap)
-	for _, answers := range options {
-		for positionNo, intensity := range answers {
-			intensityMap[models.PositionToArchetype[positionNo]] = append(intensityMap[models.PositionToArchetype[positionNo]], intensity)
-		}
+func (s *TakeQuizService) EmailResult(ctx context.Context, takeQuizID primitive.ObjectID) (bool, error) {
+
+	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID)
+	if err != nil {
+		return false, err
 	}
 
-	return intensityMap, nil
+	user, err := s.ArchetypeStubs.AAAMicroStub.GetUser(ctx, &aaa_pb.GetUserInputPB{
+		Id: takeQuiz.UserID.Hex(),
+	})
+
+	pdfURL := fmt.Sprintf("http://%s/%s/%s", config.APP_CONFIG.MINIO_PUBLIC_URL, config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET, takeQuiz.Result.PDF.Filepath)
+	message := fmt.Sprintf("{\"email\": \"%s\", \"pdf_url\": \"%s\"}", user.Email, pdfURL)
+
+	err = s.Channel.PublishWithContext(ctx, "", s.EmailQueue.Name, false, false, amqp.Publishing{
+		DeliveryMode: amqp.Persistent,
+		ContentType:  "application/json",
+		Body:         []byte(message),
+	})
+
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
 }
