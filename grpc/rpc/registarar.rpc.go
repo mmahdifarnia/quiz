@@ -3,10 +3,10 @@ package rpc
 import (
 	"log"
 
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/services"
-	"github.com/visakm/grpc/protobuf/archetype_pb"
-	"github.com/visakm/minio"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/services"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/archetype_pb"
+	"gitlab.testiny.ir/mirror-map/backend/minio"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 

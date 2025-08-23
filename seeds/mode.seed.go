@@ -6,8 +6,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/models"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 

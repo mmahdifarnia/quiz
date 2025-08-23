@@ -3,8 +3,8 @@ package rpc
 import (
 	"context"
 
-	"github.com/visakm/archetype/convert"
-	"github.com/visakm/grpc/protobuf/archetype_pb"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/convert"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/archetype_pb"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )

@@ -6,9 +6,9 @@ import (
 	"log"
 	"sync"
 
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/models"
-	mongoClient "github.com/visakm/mongodb"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
+	mongoClient "gitlab.testiny.ir/mirror-map/backend/mongo"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

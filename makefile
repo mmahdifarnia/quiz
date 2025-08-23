@@ -13,7 +13,7 @@ dev-tools:
 
 seed:
 	# Create a temporary file and run it
-	@echo 'package main; import "github.com/visakm/archetype/seeds"; func main() { seeds.Seed() }' > /tmp/seed_runner.go
+	@echo 'package main; import "gitlab.testiny.ir/mirror-map/backend/archetype_ms/seeds"; func main() { seeds.Seed() }' > /tmp/seed_runner.go
 	go run /tmp/seed_runner.go
 	@rm /tmp/seed_runner.go
 

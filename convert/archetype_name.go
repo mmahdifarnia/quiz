@@ -1,8 +1,8 @@
 package convert
 
 import (
-	"github.com/visakm/archetype/models"
-	"github.com/visakm/grpc/protobuf/archetype_pb"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/archetype_pb"
 )
 
 func ConvertArchetypeNameBSToPB(name models.ArchetypeNameBS) archetype_pb.ArchetypeNamePB {

@@ -1,9 +1,9 @@
 package stub
 
 import (
-	"github.com/visakm/archetype/config"
-	grpcClient "github.com/visakm/grpc/client"
-	"github.com/visakm/grpc/protobuf/aaa_pb"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	grpcClient "gitlab.testiny.ir/mirror-map/backend/grpc/client"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/aaa_pb"
 )
 
 type ArchetypeStubs struct {

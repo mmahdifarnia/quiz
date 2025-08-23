@@ -14,7 +14,7 @@ type Config struct {
 	GRPC_ARCHETYPE_SERVER_ADDR string `envconfig:"GRPC_ARCHETYPE_SERVER_ADDR" default:"localhost:50052"`
 	GRPC_AAA_SERVER_ADDR       string `envconfig:"GRPC_AAA_SERVER_ADDR" default:"localhost:50051"`
 	MINIO_QUIZ_RESULT_BUCKET   string `envconfig:"MINIO_QUIZ_RESULT_BUCKET" default:"quiz-result"`
-	MINIO_PUBLIC_URL           string `envconfig:"MINIO_PUBLIC_URL" default:"https://archetype.visakm.com"`
+	MINIO_PUBLIC_URL           string `envconfig:"MINIO_PUBLIC_URL" default:"https://archetype_ms.visakm.com"`
 	MONGO_ARCHETYPE_COLL       string `envconfig:"MONGO_ARCHETYPE_COLL" default:"archetypes"`
 	MONGO_QUIZ_COLL            string `envconfig:"MONGO_QUIZ_COLL" default:"quizzes"`
 	MONGO_QUIZ_PARAMS_COLL     string `envconfig:"MONGO_QUIZ_PARAMS_COLL" default:"quiz_params"`

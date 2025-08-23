@@ -7,12 +7,12 @@ import (
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/grpc/stub"
-	"github.com/visakm/archetype/models"
-	"github.com/visakm/grpc/protobuf/aaa_pb"
-	"github.com/visakm/minio"
-	"github.com/visakm/rabbitmq"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/grpc/stub"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/aaa_pb"
+	"gitlab.testiny.ir/mirror-map/backend/minio"
+	"gitlab.testiny.ir/mirror-map/backend/rabbitmq"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -27,6 +27,10 @@ type TakeQuizService struct {
 	Channel           *amqp.Channel
 	EmailQueue        *amqp.Queue
 	ArchetypeStubs    *stub.ArchetypeStubs
+}
+
+type GetTakeQuizOptions struct {
+	WithResult bool
 }
 
 func NewTakeQuizService(db *mongo.Database, resultService *ResultService, minioService *minio.MinioService) *TakeQuizService {
@@ -71,126 +75,131 @@ func calculateIntensityMap(options models.Uint8Hash) (ArchetypeIntensityMap, err
 	return intensityMap, nil
 }
 
-func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID) (*models.TakeQuizBS, error) {
-
-	pipeline := mongo.Pipeline{
-		bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: takeQuizID}}}},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
-				{Key: "localField", Value: "result.primary_mode_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "primary_mode"},
+func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.ObjectID, options GetTakeQuizOptions) (*models.TakeQuizBS, error) {
+	pipeline := func() mongo.Pipeline {
+		if !options.WithResult {
+			return mongo.Pipeline{
+				bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: takeQuizID}}}},
+			}
+		}
+		return mongo.Pipeline{
+			bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: takeQuizID}}}},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "localField", Value: "result.primary_mode_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "primary_mode"},
+				},
+				},
 			},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "localField", Value: "result.supporting_mode_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "supporting_mode"},
+				},
+				},
 			},
-		},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
-				{Key: "localField", Value: "result.supporting_mode_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "supporting_mode"},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "localField", Value: "result.shadow_mode_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "shadow_mode"},
+				},
+				},
 			},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_mode"}}}},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_mode"}}}},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_mode"}}}},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "localField", Value: "primary_mode.archetype_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "primary_archetype"},
+				},
+				},
 			},
-		},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
-				{Key: "localField", Value: "result.shadow_mode_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "shadow_mode"},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "localField", Value: "supporting_mode.archetype_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "supporting_archetype"},
+				},
+				},
 			},
+			bson.D{
+				{Key: "$lookup", Value: bson.D{
+					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "localField", Value: "shadow_mode.archetype_id"},
+					{Key: "foreignField", Value: "_id"},
+					{Key: "as", Value: "shadow_archetype"},
+				},
+				},
 			},
-		},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_mode"}}}},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_mode"}}}},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_mode"}}}},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
-				{Key: "localField", Value: "primary_mode.archetype_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "primary_archetype"},
-			},
-			},
-		},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
-				{Key: "localField", Value: "supporting_mode.archetype_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "supporting_archetype"},
-			},
-			},
-		},
-		bson.D{
-			{Key: "$lookup", Value: bson.D{
-				{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
-				{Key: "localField", Value: "shadow_mode.archetype_id"},
-				{Key: "foreignField", Value: "_id"},
-				{Key: "as", Value: "shadow_archetype"},
-			},
-			},
-		},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_archetype"}}}},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_archetype"}}}},
-		bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_archetype"}}}},
-		bson.D{
-			{Key: "$replaceRoot", Value: bson.D{
-				{Key: "newRoot", Value: bson.D{
-					{Key: "_id", Value: "$_id"},
-					{Key: "quiz_id", Value: "$quiz_id"},
-					{Key: "user_id", Value: "$user_id"},
-					{Key: "options", Value: "$options"},
-					{Key: "started_at", Value: "$started_at"},
-					{Key: "completed_at", Value: "$completed_at"},
-					{Key: "result", Value: bson.D{
-						{Key: "primary_mode", Value: bson.D{
-							{Key: "_id", Value: "$primary_mode._id"},
-							{Key: "type", Value: "$primary_mode.type"},
-							{Key: "archetype", Value: bson.D{
-								{Key: "_id", Value: "$primary_archetype._id"},
-								{Key: "name", Value: "$primary_archetype.name"},
-								{Key: "mantra", Value: "$primary_archetype.mantra"},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$primary_archetype"}}}},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$supporting_archetype"}}}},
+			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_archetype"}}}},
+			bson.D{
+				{Key: "$replaceRoot", Value: bson.D{
+					{Key: "newRoot", Value: bson.D{
+						{Key: "_id", Value: "$_id"},
+						{Key: "quiz_id", Value: "$quiz_id"},
+						{Key: "user_id", Value: "$user_id"},
+						{Key: "options", Value: "$options"},
+						{Key: "started_at", Value: "$started_at"},
+						{Key: "completed_at", Value: "$completed_at"},
+						{Key: "result", Value: bson.D{
+							{Key: "primary_mode", Value: bson.D{
+								{Key: "_id", Value: "$primary_mode._id"},
+								{Key: "type", Value: "$primary_mode.type"},
+								{Key: "archetype", Value: bson.D{
+									{Key: "_id", Value: "$primary_archetype._id"},
+									{Key: "name", Value: "$primary_archetype.name"},
+									{Key: "mantra", Value: "$primary_archetype.mantra"},
+								},
+								},
 							},
 							},
-						},
-						},
-						{Key: "supporting_mode", Value: bson.D{
-							{Key: "_id", Value: "$supporting_mode._id"},
-							{Key: "type", Value: "$supporting_mode.type"},
-							{Key: "archetype", Value: bson.D{
-								{Key: "_id", Value: "$supporting_archetype._id"},
-								{Key: "name", Value: "$supporting_archetype.name"},
-								{Key: "mantra", Value: "$supporting_archetype.mantra"},
+							{Key: "supporting_mode", Value: bson.D{
+								{Key: "_id", Value: "$supporting_mode._id"},
+								{Key: "type", Value: "$supporting_mode.type"},
+								{Key: "archetype", Value: bson.D{
+									{Key: "_id", Value: "$supporting_archetype._id"},
+									{Key: "name", Value: "$supporting_archetype.name"},
+									{Key: "mantra", Value: "$supporting_archetype.mantra"},
+								},
+								},
 							},
 							},
-						},
-						},
-						{Key: "shadow_mode", Value: bson.D{
-							{Key: "_id", Value: "$shadow_mode._id"},
-							{Key: "type", Value: "$shadow_mode.type"},
-							{Key: "archetype", Value: bson.D{
-								{Key: "_id", Value: "$shadow_archetype._id"},
-								{Key: "name", Value: "$shadow_archetype.name"},
-								{Key: "mantra", Value: "$shadow_archetype.mantra"},
+							{Key: "shadow_mode", Value: bson.D{
+								{Key: "_id", Value: "$shadow_mode._id"},
+								{Key: "type", Value: "$shadow_mode.type"},
+								{Key: "archetype", Value: bson.D{
+									{Key: "_id", Value: "$shadow_archetype._id"},
+									{Key: "name", Value: "$shadow_archetype.name"},
+									{Key: "mantra", Value: "$shadow_archetype.mantra"},
+								},
+								},
 							},
 							},
+							{Key: "pdf", Value: "$result.pdf"},
 						},
 						},
-						{Key: "pdf", Value: "$result.pdf"},
 					},
 					},
 				},
 				},
 			},
-			},
-		},
-	}
+		}
+	}()
 
 	cursor, err := s.TakeQuizColl.Aggregate(ctx, pipeline)
 	if err != nil {
-
 		return nil, err
 	}
 	defer cursor.Close(ctx)
@@ -207,7 +216,9 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 func (s *TakeQuizService) CheckQuestion(ctx context.Context, input *models.AddOptionInput) (*models.TakeQuizBS, error) {
 
 	// Find existing TakeQuiz or create a new one
-	takeQuiz, err := s.GetTakeQuiz(ctx, input.TakeQuizID)
+	takeQuiz, err := s.GetTakeQuiz(ctx, input.TakeQuizID, GetTakeQuizOptions{
+		WithResult: false,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +366,9 @@ func (s *TakeQuizService) updateResult(ctx context.Context, filter bson.M, resul
 }
 
 func (s *TakeQuizService) DownloadResult(ctx context.Context, takeQuizID primitive.ObjectID) (string, error) {
-	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID)
+	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID, GetTakeQuizOptions{
+		WithResult: true,
+	})
 	if err != nil {
 		return "", err
 	}
@@ -368,7 +381,9 @@ func (s *TakeQuizService) DownloadResult(ctx context.Context, takeQuizID primiti
 
 func (s *TakeQuizService) EmailResult(ctx context.Context, takeQuizID primitive.ObjectID) (bool, error) {
 
-	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID)
+	takeQuiz, err := s.GetTakeQuiz(ctx, takeQuizID, GetTakeQuizOptions{
+		WithResult: true,
+	})
 	if err != nil {
 		return false, err
 	}

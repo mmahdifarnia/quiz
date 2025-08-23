@@ -1,24 +1,16 @@
-module github.com/visakm/archetype
+module gitlab.testiny.ir/mirror-map/backend/archetype_ms
 
 go 1.24.5
-
-replace github.com/visakm/mongodb => ../mongodb
-
-replace github.com/visakm/minio => ../minio
-
-replace github.com/visakm/grpc => ../grpc
-
-replace github.com/visakm/rabbitmq => ../rabbitmq
 
 require (
 	github.com/joho/godotenv v1.5.1
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/pdfcpu/pdfcpu v0.11.0
 	github.com/rabbitmq/amqp091-go v1.10.0
-	github.com/visakm/grpc v0.0.0-00010101000000-000000000000
-	github.com/visakm/minio v0.0.0-00010101000000-000000000000
-	github.com/visakm/mongodb v0.0.0-00010101000000-000000000000
-	github.com/visakm/rabbitmq v0.0.0-00010101000000-000000000000
+	gitlab.testiny.ir/mirror-map/backend/grpc v0.0.0-00010101000000-000000000000
+	gitlab.testiny.ir/mirror-map/backend/minio v0.0.0-00010101000000-000000000000
+	gitlab.testiny.ir/mirror-map/backend/mongo v0.0.0-00010101000000-000000000000
+	gitlab.testiny.ir/mirror-map/backend/rabbitmq v0.0.0-00010101000000-000000000000
 	go.mongodb.org/mongo-driver v1.17.4
 	golang.org/x/exp v0.0.0-20250531010427-b6e5de432a8b
 	google.golang.org/grpc v1.73.0

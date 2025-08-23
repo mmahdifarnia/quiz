@@ -8,15 +8,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/visakm/archetype-service.git"
+    "url": "git+https://gitlab.testiny.ir/mirror-map/backend/archetype_ms-service.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/visakm/archetype-service/issues"
+    "url": "https://gitlab.testiny.ir/mirror-map/backend/archetype_ms-service/issues"
   },
-  "homepage": "https://github.com/visakm/archetype-service#readme",
+  "homepage": "https://gitlab.testiny.ir/mirror-map/backend/archetype_ms-service#readme",
   "devDependencies": {
     "prettier": "^3.5.3",
     "prettier-plugin-go-template": "^0.0.15"

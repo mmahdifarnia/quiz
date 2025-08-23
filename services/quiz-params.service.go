@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/models"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"

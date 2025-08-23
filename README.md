@@ -22,7 +22,7 @@ The Archetype Microservice allows users to:
 1. **Clone the Repository**
 
    ```bash
-   git clone https://github.com/visakm/archetype-service.git
+   git clone https://gitlab.testiny.ir/mirror-map/backend/archetype_ms-service.git
    cd archetype
    ```
 
@@ -39,7 +39,7 @@ The Archetype Microservice allows users to:
    This project uses `protoc` to generate gRPC server code from `.proto` file definitions.
 
    ```bash
-   protoc --go_out=. --go-grpc_out=. grpc/protobuf/archetype_pb/archetype.proto
+   protoc --go_out=. --go-grpc_out=. grpc/protobuf/archetype_pb/archetype_ms.proto
    ```
 
 5. **Seed the Database**

@@ -6,7 +6,7 @@ import (
 	"math/rand"
 	"sort"
 
-	"github.com/visakm/archetype/models"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

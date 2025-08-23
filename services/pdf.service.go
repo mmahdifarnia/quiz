@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
-	"github.com/visakm/archetype/config"
-	"github.com/visakm/archetype/models"
-	"github.com/visakm/minio"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
+	"gitlab.testiny.ir/mirror-map/backend/minio"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

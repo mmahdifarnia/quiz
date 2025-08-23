@@ -3,9 +3,10 @@ package rpc
 import (
 	"context"
 
-	"github.com/visakm/archetype/convert"
-	"github.com/visakm/archetype/models"
-	"github.com/visakm/grpc/protobuf/archetype_pb"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/convert"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/models"
+	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/services"
+	"gitlab.testiny.ir/mirror-map/backend/grpc/protobuf/archetype_pb"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -36,7 +37,9 @@ func (s *archetypeMicroServer) GetTakeQuiz(ctx context.Context, in *archetype_pb
 		return nil, err
 	}
 
-	takeQuizBS, err := s.QuizService.TakeQuizService.GetTakeQuiz(ctx, takeQuizID)
+	takeQuizBS, err := s.QuizService.TakeQuizService.GetTakeQuiz(ctx, takeQuizID, services.GetTakeQuizOptions{
+		WithResult: in.GetWithResult(),
+	})
 
 	if err != nil {
 		return nil, err
@@ -78,6 +81,14 @@ func (s *archetypeMicroServer) CheckQuestion(ctx context.Context, in *archetype_
 		return nil, err
 	}
 
+	var resultPB *archetype_pb.ResultPB
+
+	if TakeQuizBS.Result == nil {
+		resultPB = &archetype_pb.ResultPB{}
+	} else {
+		resultPB = convert.ConvertResultBSToPB(TakeQuizBS.Result)
+	}
+
 	return &archetype_pb.TakeQuizPB{
 		Id:          TakeQuizBS.ID.Hex(),
 		QuizId:      TakeQuizBS.QuizID.Hex(),
@@ -85,25 +96,27 @@ func (s *archetypeMicroServer) CheckQuestion(ctx context.Context, in *archetype_
 		Options:     convert.ConvertOptionsBSToPB(TakeQuizBS.Options),
 		StartedAt:   timestamppb.New(TakeQuizBS.StartedAt),
 		CompletedAt: timestamppb.New(TakeQuizBS.CompletedAt),
-		Result:      convert.ConvertResultBSToPB(TakeQuizBS.Result),
+		Result:      resultPB,
 	}, nil
 }
 
 func (s *archetypeMicroServer) StartQuiz(ctx context.Context, in *archetype_pb.StartQuizInputPB) (*archetype_pb.TakeQuizPB, error) {
 
-	quizID, err := primitive.ObjectIDFromHex(in.GetQuizId())
+	quiz, err := s.QuizService.GetActiveQuiz(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	userID, err := primitive.ObjectIDFromHex(in.GetUserId())
 	if err != nil {
 		return nil, err
 	}
 
 	takeQuizBS, err := s.QuizService.TakeQuizService.StartQuiz(ctx, &models.CreateTakeQuizInput{
-		QuizID: quizID,
+		QuizID: quiz.ID,
 		UserID: userID,
 	})
+
 	if err != nil {
 		return nil, err
 	}
