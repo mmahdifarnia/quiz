@@ -25,6 +25,10 @@ COPY . .
 # Build the application
 RUN go build -buildvcs=false -o main .
 
+# Build the seed binary
+RUN echo 'package main; import "gitlab.testiny.ir/mirror-map/backend/archetype_ms/seeds"; func main() { seeds.Seed() }' > seed_main.go && \
+    go build -buildvcs=false -o seed seed_main.go
+
 # Stage to retrieve pre-generated certificates
 FROM certs:latest AS certs
 
@@ -37,6 +41,8 @@ WORKDIR /root/
 
 # Copy the binary from builder stage
 COPY --from=builder /app/main .
+# Copy the seed binary from builder stage
+COPY --from=builder /app/seed .
 # Copy .env file
 COPY .env .
 # Copy assets file
