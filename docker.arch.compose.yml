@@ -1,0 +1,13 @@
+services:
+  archetype:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: archetype_ms
+    expose:
+      - "${GRPC_ARCHETYPE_PORT}"
+    restart: unless-stopped
+
+networks:
+  mirror-map:
+    external: true

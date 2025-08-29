@@ -194,7 +194,7 @@ open.`,
 }
 
 func seedArchetypes(db *mongo.Database, archetypeNameToIDMap chan<- ArchetypeNameToIDMap) error {
-	collection := db.Collection(config.APP_CONFIG.MONGO_ARCHETYPE_COLL)
+	collection := db.Collection(config.APP_CONFIG.MONGODB_ARCHETYPE_COLL)
 
 	archetypes := archetypes()
 

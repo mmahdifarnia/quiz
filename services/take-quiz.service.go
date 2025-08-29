@@ -55,7 +55,7 @@ func NewTakeQuizService(db *mongo.Database, resultService *ResultService, minioS
 
 	pdfService := NewPDFService(minioService)
 	return &TakeQuizService{
-		TakeQuizColl:   db.Collection(config.APP_CONFIG.MONGO_TAKE_QUIZ_COLL),
+		TakeQuizColl:   db.Collection(config.APP_CONFIG.MONGODB_TAKE_QUIZ_COLL),
 		ResultService:  resultService,
 		PDFService:     pdfService,
 		Channel:        ch,
@@ -86,7 +86,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: takeQuizID}}}},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_MODE_COLL},
 					{Key: "localField", Value: "result.primary_mode_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "primary_mode"},
@@ -95,7 +95,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_MODE_COLL},
 					{Key: "localField", Value: "result.supporting_mode_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "supporting_mode"},
@@ -104,7 +104,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_MODE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_MODE_COLL},
 					{Key: "localField", Value: "result.shadow_mode_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "shadow_mode"},
@@ -116,7 +116,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			bson.D{{Key: "$unwind", Value: bson.D{{Key: "path", Value: "$shadow_mode"}}}},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_ARCHETYPE_COLL},
 					{Key: "localField", Value: "primary_mode.archetype_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "primary_archetype"},
@@ -125,7 +125,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_ARCHETYPE_COLL},
 					{Key: "localField", Value: "supporting_mode.archetype_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "supporting_archetype"},
@@ -134,7 +134,7 @@ func (s *TakeQuizService) GetTakeQuiz(ctx context.Context, takeQuizID primitive.
 			},
 			bson.D{
 				{Key: "$lookup", Value: bson.D{
-					{Key: "from", Value: config.APP_CONFIG.MONGO_ARCHETYPE_COLL},
+					{Key: "from", Value: config.APP_CONFIG.MONGODB_ARCHETYPE_COLL},
 					{Key: "localField", Value: "shadow_mode.archetype_id"},
 					{Key: "foreignField", Value: "_id"},
 					{Key: "as", Value: "shadow_archetype"},

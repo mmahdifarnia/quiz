@@ -24,7 +24,7 @@ func NewQuizService(db *mongo.Database, minioService *minio.MinioService) *QuizS
 	takeQuizService := NewTakeQuizService(db, resultService, minioService)
 
 	return &QuizService{
-		QuizColl:        db.Collection(config.APP_CONFIG.MONGO_QUIZ_COLL),
+		QuizColl:        db.Collection(config.APP_CONFIG.MONGODB_QUIZ_COLL),
 		TakeQuizService: takeQuizService,
 		ScoreService:    scoreService,
 		MinioService:    minioService,

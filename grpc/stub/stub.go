@@ -11,7 +11,18 @@ type ArchetypeStubs struct {
 }
 
 func NewArchetypeStubs() *ArchetypeStubs {
-	AAAMicroStub := aaa_pb.NewAAAMicroClient(grpcClient.Connect(config.APP_CONFIG.GRPC_AAA_SERVER_ADDR))
+	AAAMicroStub := aaa_pb.NewAAAMicroClient(grpcClient.Connect(
+		config.APP_CONFIG.GRPC_AAA_SERVER_ADDR,
+		config.APP_CONFIG.GRPC_TLS,
+		config.APP_CONFIG.GRPC_CA_FILE,
+		func() string {
+			if config.APP_CONFIG.APP_ENV == "production" {
+				return ""
+			} else {
+				return "x.test.example.com"
+			}
+		}(),
+	))
 	return &ArchetypeStubs{
 		AAAMicroStub: AAAMicroStub,
 	}

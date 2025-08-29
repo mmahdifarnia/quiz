@@ -1,8 +1,10 @@
-.env
-node_modules
-/.env
+.env*
+!.env.example
 /tmp
 /air.log
 /bin
 /air
-pdfs*
+*.pem
+.netrc
+*.pem
+ssh-*.txt

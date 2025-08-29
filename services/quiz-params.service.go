@@ -17,7 +17,7 @@ type QuizParamsService struct {
 // NewQuizParamsService creates a new QuizParamsService with the given MongoDB database.
 func NewQuizParamsService(db *mongo.Database) *QuizParamsService {
 	return &QuizParamsService{
-		ParamsColl: db.Collection(config.APP_CONFIG.MONGO_QUIZ_PARAMS_COLL),
+		ParamsColl: db.Collection(config.APP_CONFIG.MONGODB_QUIZ_PARAMS_COLL),
 	}
 }
 

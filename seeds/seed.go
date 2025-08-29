@@ -15,12 +15,16 @@ import (
 // ArchetypeNameToIDMap is a type that maps archetype names to their corresponding ObjectIDs
 type ArchetypeNameToIDMap map[models.ArchetypeNameBS]primitive.ObjectID
 
+func init() {
+	config.InitializeEnviroment()
+}
+
 func Seed() {
 	// Load configuration
-	client := mongoClient.Connect()
+	client := mongoClient.Connect(config.APP_CONFIG.MONGODB_URI)
 
 	defer client.Disconnect(context.Background())
-	db := client.Database(config.APP_CONFIG.MONGO_MIRROR_MAP_DB)
+	db := client.Database(config.APP_CONFIG.MONGODB_ARCHETYPE_DB)
 
 	// Run seed functions
 	// Create a channel to collect errors from goroutines

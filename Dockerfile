@@ -1,10 +1,19 @@
-# Use official Golang image as base
-FROM golang:1.24.2-alpine AS builder
+FROM golang:1.25.0-alpine3.22 AS builder
 
-# Set working directory
+COPY .netrc /root/.netrc
+RUN chmod 600 /root/.netrc
+
 WORKDIR /app
 
-# Copy go mod files
+# Install git
+RUN apk --no-cache add git
+
+# Configure Go to access private GitLab modules
+ENV GOPRIVATE=gitlab.testiny.ir/* \
+    GONOSUMDB=gitlab.testiny.ir/* \
+    GONOPROXY=gitlab.testiny.ir/*
+
+# Copy go mod and sum files
 COPY go.mod go.sum ./
 
 # Download dependencies
@@ -14,22 +23,26 @@ RUN go mod download
 COPY . .
 
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -o main .
+RUN go build -buildvcs=false -o main .
 
-# Use a minimal alpine image for the final stage
+# Stage to retrieve pre-generated certificates
+FROM certs:latest AS certs
+
+# Final stage
 FROM alpine:latest
 
-# Set working directory
-WORKDIR /app
+RUN apk --no-cache add ca-certificates
 
-# Copy the binary from builder
+WORKDIR /root/
+
+# Copy the binary from builder stage
 COPY --from=builder /app/main .
-
-# Copy any config files needed
+# Copy .env file
 COPY .env .
+# Copy assets file
+COPY pdfs-v1.0.0 .
+# Copy certificates from certs image
+COPY --from=certs /certs /certs
 
-# Expose port
-EXPOSE 8080
-
-# Run the binary
-CMD ["./main"]
+# Command to run
+CMD ["./main"] 

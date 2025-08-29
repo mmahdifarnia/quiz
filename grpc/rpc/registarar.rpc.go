@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"context"
 	"log"
 
 	"gitlab.testiny.ir/mirror-map/backend/archetype_ms/config"
@@ -17,8 +18,17 @@ type archetypeMicroServer struct {
 }
 
 func NewArchetypeMicroServer(client *mongo.Client) *archetypeMicroServer {
-	db := client.Database(config.APP_CONFIG.MONGO_MIRROR_MAP_DB)
-	minioService, err := minio.NewMinioService(config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET)
+	db := client.Database(config.APP_CONFIG.MONGODB_ARCHETYPE_DB)
+	ctx := context.Background()
+	minioService, err := minio.NewMinioService(
+		ctx,
+		config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET,
+		config.APP_CONFIG.MINIO_ENDPOINT,
+		config.APP_CONFIG.MINIO_ROOT_USER,
+		config.APP_CONFIG.MINIO_ROOT_PASSWORD,
+		config.APP_CONFIG.MINIO_USE_SSL,
+		config.APP_CONFIG.MINIO_REGION,
+	)
 	if err != nil {
 		log.Fatalf("Failed to create file service: %v", err)
 	}
