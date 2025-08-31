@@ -46,7 +46,7 @@ COPY --from=builder /app/seed .
 # Copy .env file
 COPY .env .
 # Copy assets file
-COPY pdfs-v1.0.0 .
+COPY pdfs-v1.0.0/ ./pdfs-v1.0.0/
 # Copy certificates from certs image
 COPY --from=certs /certs /certs
 
