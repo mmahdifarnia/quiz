@@ -1,9 +1,9 @@
 services:
-  archetype:
+  archetype_ms:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: archetype_ms
+    container_name: ${CONTAINER_NAME}
     expose:
       - "${GRPC_ARCHETYPE_PORT}"
     restart: unless-stopped
