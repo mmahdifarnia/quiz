@@ -8,3 +8,5 @@
 .netrc
 *.pem
 ssh-*.txt
+
+/pdf*

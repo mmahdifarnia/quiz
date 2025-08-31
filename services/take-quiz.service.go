@@ -392,7 +392,7 @@ func (s *TakeQuizService) EmailResult(ctx context.Context, takeQuizID primitive.
 		Id: takeQuiz.UserID.Hex(),
 	})
 
-	pdfURL := fmt.Sprintf("http://%s/%s/%s", config.APP_CONFIG.MINIO_PUBLIC_URL, config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET, takeQuiz.Result.PDF.Filepath)
+	pdfURL := fmt.Sprintf("%s/%s/%s", config.APP_CONFIG.MINIO_PUBLIC_URL, config.APP_CONFIG.MINIO_QUIZ_RESULT_BUCKET, takeQuiz.Result.PDF.Filepath)
 	message := fmt.Sprintf("{\"email\": \"%s\", \"pdf_url\": \"%s\"}", user.Email, pdfURL)
 
 	err = s.Channel.PublishWithContext(ctx, "", s.EmailQueue.Name, false, false, amqp.Publishing{
